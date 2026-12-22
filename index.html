@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Pea and the Cow</title>
+<style>
+  :root{--ink:#1b1d21;--mute:#5d636e;--faint:#8a9099;--line:#d9dce2;--bg:#f6f7f9;--plant:#2f7dc4}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:16px/1.6 ui-sans-serif,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+  .wrap{max-width:760px;margin:0 auto;padding:56px 24px 80px}
+  h1{font-size:30px;margin:0 0 6px;letter-spacing:-.02em}
+  .sub{color:var(--mute);margin:0 0 10px;font-size:17px}
+  .lede{color:var(--mute);margin:0 0 36px}
+  a.ch{display:block;background:#fff;border:1px solid var(--line);border-radius:12px;
+       padding:18px 20px;margin:0 0 12px;text-decoration:none;color:inherit;transition:border-color .15s,transform .15s}
+  a.ch:hover{border-color:var(--plant);transform:translateY(-1px)}
+  a.ch .n{font-size:11.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--faint);font-weight:600}
+  a.ch h2{margin:3px 0 4px;font-size:18px;letter-spacing:-.01em}
+  a.ch p{margin:0;color:var(--mute);font-size:14px}
+  h3{font-size:14px;letter-spacing:.05em;text-transform:uppercase;color:var(--faint);margin:40px 0 10px}
+  ul{margin:0;padding-left:20px;color:var(--mute);font-size:14.5px}
+  li{margin:0 0 6px}
+  .foot{margin-top:40px;padding-top:18px;border-top:1px solid var(--line);color:var(--faint);font-size:13px}
+  code{background:#eef1f5;padding:1px 5px;border-radius:4px;font-size:.9em}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>The Pea and the Cow</h1>
+  <p class="sub">One plant, one animal, and what a billion years did to their proteins</p>
+  <p class="lede">Four browser activities for undergraduate biochemistry. Every comparison uses the same
+  two organisms &mdash; garden pea (<i>Pisum sativum</i>) and cow (<i>Bos taurus</i>) &mdash; so the only thing
+  that changes between chapters is the protein. Each chapter has a numbered procedure beside the working
+  view; the step number turns green as each step is done. Nothing to install.</p>
+
+  <a class="ch" href="chapter1-counting-the-differences.html">
+    <div class="n">Chapter 1</div><h2>Counting the differences</h2>
+    <p>Align eleven pairs of proteins and watch identity fall from 98% to 22%, then shuffle the same
+    sequences to find out what no relationship looks like.</p></a>
+
+  <a class="ch" href="chapter2-one-globin-two-kingdoms.html">
+    <div class="n">Chapter 2</div><h2>One globin, two kingdoms</h2>
+    <p>Leghemoglobin against myoglobin: a search that returns nothing convincing, and a superposition
+    that puts the two heme irons 2.2 &#8491; apart.</p></a>
+
+  <a class="ch" href="chapter3-one-cation-four-products.html">
+    <div class="n">Chapter 3</div><h2>One cation, four products</h2>
+    <p>Push the arrows through the sterol cyclase cascade. Four protons, four products, and the two
+    side chains that decide which one a kingdom makes.</p></a>
+
+  <a class="ch" href="chapter4-iron-or-magnesium.html">
+    <div class="n">Chapter 4</div><h2>Iron or magnesium</h2>
+    <p>One tetrapyrrole, two metals. Search both proteomes for the chlorophyll machinery and read the
+    E values before the names.</p></a>
+
+  <h3>What's in this repository</h3>
+  <ul>
+    <li><code>data/pea_vs_cow_identity.csv</code> &mdash; identity, shuffled control and z-score for every pair</li>
+    <li><code>data/alignment_ladder.json</code> &mdash; the aligned sequences behind chapter 1</li>
+    <li><code>data/tetrapyrrole_enzyme_search.json</code> &mdash; the chapter 4 proteome searches</li>
+    <li><code>figures/</code> &mdash; the figure used in the accompanying article</li>
+  </ul>
+
+  <div class="foot">
+    Sequences and structures from UniProt, the RCSB Protein Data Bank and AlphaFold DB.
+    Code MIT; text, figures and data CC BY 4.0.
+  </div>
+</div>
+</body>
+</html>

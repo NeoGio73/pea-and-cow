@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chapter 3 — One Cation, Four Products</title>
+<style>
+  :root{
+    --ink:#1b1d21; --mute:#5d636e; --faint:#8a9099; --line:#d9dce2; --bg:#f6f7f9;
+    --plant:#2f7dc4; --plant-d:#1d5c96; --plant-bg:#e4effa;
+    --animal:#cf7a2b; --animal-d:#9a5612; --animal-bg:#fbeedd;
+    --other:#6b7280; --go:#1f9254; --hot:#d4443c; --panel:#fff;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{font:16px/1.5 ui-sans-serif,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;color:var(--ink);background:var(--bg)}
+  #app{display:flex;height:100vh;min-height:600px}
+  #panel{width:400px;min-width:400px;background:var(--panel);border-right:1px solid var(--line);
+         display:flex;flex-direction:column;overflow:hidden}
+  #head{padding:18px 20px 12px;border-bottom:1px solid var(--line)}
+  #head h1{margin:0 0 2px;font-size:17px;letter-spacing:-.01em}
+  #head .sub{font-size:13px;color:var(--mute)}
+  ol#steps{list-style:none;margin:0;padding:8px 0 4px;overflow-y:auto;flex:1}
+  li.step{display:flex;gap:12px;padding:9px 20px 9px 18px;border-left:3px solid transparent;cursor:pointer}
+  li.step:hover{background:#fafbfc}
+  li.step.current{border-left-color:var(--ink);background:#fbfcfd;cursor:default}
+  .num{flex:0 0 26px;height:26px;border-radius:50%;border:1.5px solid var(--line);color:var(--mute);
+       display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;
+       font-variant-numeric:tabular-nums;transition:background .25s,border-color .25s,color .25s}
+  li.step.current .num{border-color:var(--ink);color:var(--ink)}
+  li.step.done .num{background:var(--go);border-color:var(--go);color:#fff}
+  li.step.done .num::after{content:"\2713"}
+  li.step.done .num span{display:none}
+  .txt{flex:1;min-width:0}
+  .txt h3{margin:3px 0 0;font-size:14.5px;font-weight:600;letter-spacing:-.005em}
+  li.step:not(.current) .body{display:none}
+  .body{font-size:13.5px;color:var(--mute);margin-top:6px}
+  .body p{margin:0 0 8px}
+  .res{color:var(--ink);font-weight:600;font-size:13px;background:#f1f4f8;border-left:3px solid var(--plant);
+       padding:7px 10px;border-radius:0 4px 4px 0;margin:0}
+  #foot{padding:12px 20px 16px;border-top:1px solid var(--line);display:flex;gap:8px;align-items:center}
+  button{font:inherit;font-size:13.5px;padding:8px 14px;border-radius:7px;border:1px solid var(--line);
+         background:#fff;color:var(--ink);cursor:pointer}
+  button:hover:not(:disabled){background:#f2f4f7}
+  button:disabled{opacity:.4;cursor:default}
+  button.go{background:var(--ink);border-color:var(--ink);color:#fff}
+  button.go:hover:not(:disabled){background:#000}
+  #count{margin-left:auto;font-size:12.5px;color:var(--mute);font-variant-numeric:tabular-nums}
+  /* ---------- right ---------- */
+  #view{flex:1;display:flex;flex-direction:column;min-width:0;overflow-y:auto}
+  #stage{padding:16px 24px 6px;display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap}
+  #scheme{flex:0 0 auto}
+  svg{display:block;overflow:visible}
+  .bond{stroke:#3a3f47;stroke-width:2;stroke-linecap:round}
+  .stub{stroke:#b9bfc8;stroke-width:2;stroke-linecap:round}
+  .atom{font:600 13px ui-sans-serif,-apple-system,"Segoe UI",Helvetica,sans-serif;fill:var(--mute);text-anchor:middle}
+  .atomn{font:500 11px ui-sans-serif,sans-serif;fill:var(--faint);text-anchor:middle}
+  .hyd{font:700 14px ui-sans-serif,sans-serif;text-anchor:middle;fill:#3a3f47;cursor:pointer}
+  .hyd.pick{fill:var(--hot)}
+  .hyd.off{fill:#c9ced6;cursor:default}
+  .hbond{stroke:#3a3f47;stroke-width:2;stroke-linecap:round}
+  .hbond.off{stroke:#d3d8df}
+  .hhit{fill:transparent;cursor:pointer}
+  .chg circle{fill:none;stroke:var(--hot);stroke-width:1.6}
+  .chg text{font:700 13px ui-sans-serif,sans-serif;fill:var(--hot);text-anchor:middle}
+  .arrow{fill:none;stroke:var(--hot);stroke-width:2.1;marker-end:url(#ah)}
+  .dbl{stroke:#3a3f47;stroke-width:2;stroke-linecap:round}
+  .tri{stroke:var(--plant-d);stroke-width:2.4;stroke-linecap:round;fill:none}
+  #cap{padding:0 24px 10px;font-size:12px;color:var(--faint);max-width:640px}
+  /* outcome */
+  #outcome{margin:2px 24px 18px;border:1px solid var(--line);border-radius:10px;background:#fff;
+           padding:14px 16px;max-width:640px}
+  #outcome h3{margin:0 0 3px;font-size:15px}
+  #outcome .who{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--faint)}
+  #outcome p{margin:6px 0 0;font-size:13.5px;color:var(--mute)}
+  #outcome.plant{border-color:#bcd8f1;background:var(--plant-bg)}
+  #outcome.animal{border-color:#eccfab;background:var(--animal-bg)}
+  /* residue table */
+  #resid{margin:0 24px 24px;max-width:640px}
+  table{border-collapse:collapse;width:100%;font-size:13px;background:#fff}
+  th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line)}
+  th{font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--faint);font-weight:600}
+  td.pea{color:var(--plant-d);font-weight:600}
+  td.cow{color:var(--animal-d);font-weight:600}
+  td.d{font-variant-numeric:tabular-nums;color:var(--mute)}
+  tr.swapped td.pea{color:var(--animal-d)}
+  tr.swapped td.pea::after{content:" \2192 swapped";font-weight:400;font-size:11px;color:var(--faint)}
+  .swapbtns{margin:10px 0 0;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .swapbtns button.on{background:var(--animal);border-color:var(--animal);color:#fff}
+  .note{font-size:11.5px;color:var(--faint);margin:8px 0 0}
+  .hidden{display:none}
+  #pocket{position:relative;width:560px;height:360px;background:#0e1116;border-radius:10px;overflow:hidden}
+  #pocket canvas{display:block}
+  #plabels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+  .p3{position:absolute;transform:translate(-50%,-50%);font-size:11.5px;font-weight:600;white-space:nowrap;
+      text-shadow:0 1px 3px rgba(0,0,0,.95),0 0 10px rgba(0,0,0,.8)}
+  .p3.pea{color:#8dc3f0}.p3.hum{color:#f3b878}.p3.lig{color:#cfd4dc;font-weight:500}
+  #pkey{position:absolute;left:12px;top:10px;font-size:11.5px;line-height:1.7;color:#cfd4dc}
+  #pkey span{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+  #phint{position:absolute;right:11px;bottom:9px;font-size:11px;color:#767e8b}
+  .pfail{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;
+         justify-content:center;color:#9aa1ab;font-size:13px;text-align:center;padding:0 30px;line-height:1.6}
+  @media (max-width:980px){
+    #app{flex-direction:column;height:auto}
+    #panel{width:100%;min-width:0;border-right:none;border-bottom:1px solid var(--line)}
+    ol#steps{overflow:visible}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <aside id="panel">
+    <div id="head">
+      <h1>One cation, four products</h1>
+      <div class="sub">Chapter 3 &middot; The Pea and the Cow</div>
+    </div>
+    <ol id="steps"></ol>
+    <div id="foot">
+      <button id="back">Back</button>
+      <button id="next" class="go">Do step 1</button>
+      <span id="count"></span>
+    </div>
+  </aside>
+  <main id="view">
+    <div id="stage">
+      <div id="scheme"></div>
+      <div id="pocket" class="hidden"></div>
+    </div>
+    <div id="cap"></div>
+    <div id="outcome"><span class="who"></span><h3></h3><p></p></div>
+    <div id="resid"></div>
+  </main>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const POCKET = {"lig":[["C6",[1.43,0.04,0.82]],["C5",[2.8,0.02,1.44]],["C4",[2.79,-0.73,2.83]],["C3",[2.01,-2.0,2.62]],["C25",[2.41,-3.01,3.67]],["C26",[1.85,-2.64,5.11]],["C27",[3.98,-3.16,3.61]],["C28",[1.78,-4.28,3.18]],["O29",[2.42,-5.35,3.85]],["C30",[0.27,-4.17,3.43]],["C31",[-0.36,-2.99,2.54]],["C1",[0.48,-1.68,2.58]],["C2",[0.04,-0.79,3.78]],["C24",[0.33,-0.77,1.3]],["C23",[-1.02,-0.65,0.62]],["C22",[-1.0,0.05,-0.78]],["C10",[-0.12,1.28,-0.68]],["C11",[-0.59,2.22,0.46]],["C7",[1.29,0.94,-0.36]],["C8",[2.0,0.13,-1.46]],["C9",[2.02,2.28,-0.29]],["C21",[1.33,3.06,-1.46]],["C12",[0.18,2.11,-1.95]],["C13",[-1.01,2.86,-2.67]],["C20",[-1.46,4.21,-2.08]],["C14",[-2.13,1.99,-3.27]],["C15",[-2.57,2.63,-4.61]],["C16",[-3.46,1.73,-5.44]],["C17",[-4.75,2.05,-5.56]],["C19",[-5.61,1.2,-6.46]],["C18",[-5.26,3.28,-4.85]]],"hum":{"381":{"name":"THR","num":"381","atoms":[["N",[2.46,7.57,1.36]],["CA",[1.54,7.65,2.49]],["C",[2.09,8.86,3.23]],["O",[3.06,9.49,2.77]],["CB",[1.67,6.46,3.48]],["OG1",[3.05,6.36,3.88]],["CG2",[1.2,5.15,2.85]]]},"449":{"name":"CYS","num":"449","atoms":[["N",[-2.97,9.21,11.3]],["CA",[-3.55,8.62,10.09]],["C",[-4.63,7.59,10.57]],["O",[-5.76,7.62,10.11]],["CB",[-2.46,7.92,9.27]],["SG",[-3.14,6.88,7.93]]]},"453":{"name":"VAL","num":"453","atoms":[["N",[-3.28,-1.74,10.07]],["CA",[-2.99,-2.82,9.12]],["C",[-2.64,-4.06,9.93]],["O",[-2.06,-3.95,11.0]],["CB",[-1.76,-2.43,8.15]],["CG1",[-1.95,-3.08,6.77]],["CG2",[-1.73,-0.93,7.91]]]},"455":{"name":"ASP","num":"455","atoms":[["N",[-0.35,-6.48,9.29]],["CA",[1.09,-6.7,9.45]],["C",[1.81,-5.64,10.26]],["O",[2.74,-5.95,11.0]],["CB",[1.81,-7.09,8.15]],["CG",[1.64,-6.03,7.04]],["OD1",[1.07,-4.94,7.3]],["OD2",[2.02,-6.32,5.91]]]}},"pea":{"410":{"name":"TYR","num":"410","atoms":[["N",[2.49,7.41,1.55]],["CA",[1.71,7.63,2.79]],["C",[2.25,8.91,3.42]],["CB",[1.86,6.45,3.77]],["O",[3.19,9.5,2.9]],["CG",[1.05,5.24,3.39]],["CD1",[-0.33,5.17,3.65]],["CD2",[1.69,4.16,2.78]],["CE1",[-1.07,4.05,3.21]],["CE2",[0.97,3.08,2.27]],["OH",[-1.1,2.0,1.96]],["CZ",[-0.42,3.04,2.47]]]},"477":{"name":"HIS","num":"477","atoms":[["N",[-2.58,8.78,11.39]],["CA",[-3.15,8.08,10.24]],["C",[-4.27,7.12,10.65]],["CB",[-2.01,7.36,9.53]],["O",[-5.35,7.11,10.05]],["CG",[-2.43,6.5,8.38]],["CD2",[-2.95,6.95,7.21]],["ND1",[-2.24,5.12,8.29]],["CE1",[-2.61,4.78,7.05]],["NE2",[-3.06,5.85,6.38]]]},"481":{"name":"ILE","num":"481","atoms":[["N",[-3.73,-2.04,10.15]],["CA",[-3.13,-2.92,9.14]],["C",[-2.63,-4.18,9.84]],["CB",[-2.0,-2.23,8.36]],["O",[-2.04,-4.09,10.92]],["CG1",[-2.37,-0.77,8.01]],["CG2",[-1.69,-3.03,7.09]],["CD1",[-1.34,-0.06,7.15]]]},"483":{"name":"ASP","num":"483","atoms":[["N",[-0.32,-6.71,9.21]],["CA",[1.13,-6.86,9.35]],["C",[1.73,-5.76,10.21]],["CB",[1.86,-6.96,8.01]],["O",[2.49,-6.08,11.11]],["CG",[1.38,-5.97,6.94]],["OD1",[0.8,-4.93,7.32]],["OD2",[1.53,-6.33,5.76]]]}},"pair":{"410":"381","477":"449","481":"453","483":"455"},"dist":{"410":[1.6,4.2],"477":[7.0,9.2],"481":[3.7,4.2],"483":[2.3,2.3]}};
+/* ---------------- geometry of the B/C ring corner ---------------- */
+const P = {C19:[150,58], C10:[150,150], C9:[228,105], C8:[228,196],
+           C11:[306,60], C7:[150,242], C14:[306,242]};
+const STUB = [["C10",[78,110],"C1"],["C10",[78,193],"C5"],["C11",[375,22],"C12"],
+              ["C7",[78,285],"C6"],["C14",[375,285],"C13"]];
+const BOND = [["C19","C10"],["C10","C9"],["C9","C8"],["C9","C11"],["C8","C7"],["C8","C14"]];
+/* each removable hydrogen: anchor atom, label point, bond end, which cation it needs */
+const H = {
+  H9 :{on:"C9" , lab:[228,34], end:[228,58], from:"C8"},
+  H19:{on:"C19", lab:[150, 8], end:[150,28], from:"C9"},
+  H11:{on:"C11", lab:[356,96], end:[340,84], from:"C9"},
+  H7 :{on:"C7" , lab:[102,208], end:[118,220], from:"C8"}
+};
+const LAB = {C19:[128,62], C10:[150,172], C9:[252,100], C8:[228,220],
+             C11:[286,48], C7:[168,262], C14:[326,234]};
+const CHG = {C8:[254,182], C9:[252,122]};
+const SHIFTED = {bond:[[228,196],[256,214]], lab:[272,228]};
+/* what removing each proton gives */
+const ROUTE = {
+  H9 :{who:"animal", name:"Lanosterol", feat:"\u03948(9) double bond",
+       say:"The C9 proton goes to a base on the enzyme and the electrons drop into the C8\u2013C9 bond. One alkene, four rings, and the animal and fungal sterol pathway is away.",
+       dbl:["C8","C9"]},
+  H7 :{who:"other", name:"Lanosta-7,24-dienol", feat:"\u03947(8) double bond",
+       say:"Take the proton from the other side of the cation instead and the double bond lands between C7 and C8. A real minor product of both enzymes, and a good reminder that the cation does not care which neighbour it borrows from.",
+       dbl:["C7","C8"]},
+  H19:{who:"plant", name:"Cycloartenol", feat:"9\u03b2,19-cyclopropane ring",
+       say:"The C19 methyl loses a proton and its electrons close a bond onto C9. That makes the three-membered ring fused across C9, C10 and C19 \u2014 the ring that every plant sterol is built from and no animal sterol has.",
+       tri:true},
+  H11:{who:"other", name:"Parkeol", feat:"\u03949(11) double bond",
+       say:"From the same C9 cation, take the proton from C11 instead of from the methyl and you get an alkene rather than a ring. Residue changes in the pocket can push the enzyme to make this one too.",
+       dbl:["C9","C11"]}
+};
+const RES = [
+  {pos:"410 / 381", pea:"Tyr\u2074\u00b9\u2070", cow:"Thr\u00b3\u2078\u00b9", dp:"1.6", d:"4.2", note:"the pea's tyrosine is already in that space"},
+  {pos:"477 / 449", pea:"His\u2074\u2077\u2077", cow:"Cys\u2074\u2074\u2079", dp:"7.0", d:"9.2", note:"second sphere \u2014 neither one touches the product", swap:"Asn"},
+  {pos:"481 / 453", pea:"Ile\u2074\u2078\u00b9", cow:"Val\u2074\u2075\u00b3", dp:"3.7", d:"4.2", note:"one methyl group of difference", swap:"Val"},
+  {pos:"483 / 455", pea:"Asp\u2074\u2078\u00b3", cow:"Asp\u2074\u2075\u2075", dp:"2.3", d:"2.3", note:"the acid that opens the epoxide \u2014 identical in both"}
+];
+
+/* ---------------- steps ---------------- */
+const STEPS = [
+ {t:"Both kingdoms start from the same molecule",
+  b:`<p>(3<i>S</i>)-2,3-Oxidosqualene: thirty carbons, one epoxide, no rings. The pea and the cow
+     both make it, and both hand it to a single enzyme.</p>`,
+  r:"One substrate, two enzymes, two different products. Nothing else in the pathway differs.",
+  s:{cat:null, live:[], pick:null, resid:0, pocket:0}},
+
+ {t:"Both enzymes fold it the same way and fire",
+  b:`<p>An aspartate protonates the epoxide, and the chain \u2014 held in a chair\u2013boat\u2013chair
+     fold \u2014 zips shut into four rings in one cascade. The charge ends up on C20.</p>
+     <p>That intermediate is the <b>protosteryl cation</b>, and plants, animals and fungi all make it.</p>`,
+  r:"The acid is Asp\u2074\u2075\u2075 in the cow and Asp\u2074\u2078\u00b3 in the pea \u2014 the same residue, 2.3 \u00c5 from the product in the crystal structure.",
+  s:{cat:null, live:[], pick:null, resid:0, pocket:0}},
+
+ {t:"The charge walks down to the ring fusion",
+  b:`<p>A run of 1,2-hydride and methyl shifts moves the positive charge from C20 along the
+     backbone until it sits at <b>C8</b>, on the bond that fuses rings B and C.</p>
+     <p>Here is that corner of the molecule. C8 carries the charge; C7, C9, C11 and the C19
+     methyl all sit within reach of it.</p>`,
+  r:"Everything up to this point is identical in the pea and the cow.",
+  s:{cat:"C8", live:[], pick:null, resid:0, pocket:0}},
+
+ {t:"Now take a proton \u2014 the animal's choice",
+  b:`<p>A carbocation next to a C\u2013H bond is an elimination waiting to happen. The enzyme
+     positions a base, and whichever proton it can reach decides the product.</p>
+     <p><b>Click a red hydrogen.</b> From the C8 cation, C9 and C7 are the two in reach.</p>`,
+  r:"Take the C9 proton and you get lanosterol. Take C7 instead and you get a minor product of both enzymes.",
+  s:{cat:"C8", live:["H9","H7"], pick:"H9", resid:0, pocket:0}},
+
+ {t:"Let the hydride slide \u2014 the plant's choice",
+  b:`<p>Before quenching, the plant enzyme lets the 9\u03b2 hydrogen slide across to C8. That is
+     an ordinary 1,2-hydride shift, and it moves the charge from C8 to <b>C9</b>.</p>
+     <p>Two different protons are now in reach. <b>Click one.</b></p>`,
+  r:"Take a proton from the C19 methyl and its electrons close a ring onto C9: cycloartenol. Take C11 instead and you get parkeol.",
+  s:{cat:"C9", live:["H19","H11"], pick:"H19", resid:0, pocket:0}},
+
+ {t:"What decides which proton?",
+  b:`<p>Nothing about the cation. The two enzymes are 48% identical and fold the same way; what
+     differs is the shape and polarity of the pocket holding the cation still.</p>
+     <p>Three positions differ between the pea's cycloartenol synthase and the cow's lanosterol
+     synthase. The distances are measured in the human enzyme's crystal structure with lanosterol
+     bound (PDB 1W6K), which is 86% identical to the cow's.</p>`,
+  r:"Two of the three touch the product. The third, position 477, sits 7 to 9 \u00c5 away and still changes what the enzyme makes.",
+  s:{cat:"C9", live:["H19","H11"], pick:"H19", resid:1, pocket:0}},
+
+ {t:"Look into the pocket",
+  b:`<p>The pea's cycloartenol synthase has no crystal structure, so this is its predicted model
+     laid onto the human enzyme &mdash; they superpose at TM-score 0.90, RMSD 1.88 &#8491; over 696
+     residues, at 46% sequence identity.</p>
+     <p>The grey molecule is the lanosterol sitting in the human structure. Watch where the pea's
+     tyrosine lands.</p>`,
+  r:"Tyr\u2074\u00b9\u2070 comes to 1.6 \u00c5 of the product \u2014 it is already in that space. Thr\u00b3\u2078\u00b9 leaves 4.2 \u00c5. The plant enzyme has no room to make lanosterol in that pose.",
+  s:{cat:"C9", live:["H19","H11"], pick:"H19", resid:1, pocket:1}},
+
+ {t:"Swap two residues and the kingdom flips",
+  b:`<p>In 2005 Lodeiro, Schulz-Gasch and Matsuda made both changes at once in a plant
+     cycloartenol synthase. The enzyme stopped making cycloartenol and made lanosterol at 99%.</p>
+     <p><b>Try the swaps below.</b> Note what they are: Ile\u2074\u2078\u00b9\u2192Val is the animal's residue,
+     but His\u2074\u2077\u2077\u2192Asn is not \u2014 the cow has cysteine there. Copying the animal exactly was not
+     the fix; relocating a polar group was.</p>`,
+  r:"His\u2074\u2077\u2077Asn plus Ile\u2074\u2078\u00b9Val: 99% lanosterol from a plant enzyme. Two side chains stand between the kingdoms.",
+  s:{cat:"C9", live:["H19","H11"], pick:"H19", resid:2, pocket:1}}
+];
+
+/* ---------------- drawing ---------------- */
+const NS = "http://www.w3.org/2000/svg";
+const el = (n, a) => { const e = document.createElementNS(NS, n);
+  for (const k in a) e.setAttribute(k, a[k]); return e; };
+const mid = (a, b) => [(a[0]+b[0])/2, (a[1]+b[1])/2];
+function offsetLine(a, b, d){            // parallel line for a double bond
+  const dx = b[0]-a[0], dy = b[1]-a[1], L = Math.hypot(dx, dy);
+  const px = -dy/L*d, py = dx/L*d, s = 0.12;
+  return [[a[0]+px+dx*s, a[1]+py+dy*s], [b[0]+px-dx*s, b[1]+py-dy*s]];
+}
+function curly(svg, from, to, bow){      // a curved arrow with a head
+  const m = mid(from, to), dx = to[0]-from[0], dy = to[1]-from[1], L = Math.hypot(dx, dy) || 1;
+  const cx = m[0] - dy/L*bow, cy = m[1] + dx/L*bow;
+  svg.appendChild(el("path", {class:"arrow", d:`M${from[0]},${from[1]} Q${cx},${cy} ${to[0]},${to[1]}`}));
+}
+let state = {cat:null, live:[], pick:null};
+
+function draw(){
+  const svg = el("svg", {viewBox:"0 0 470 330", width:"470", height:"330"});
+  const defs = el("defs");
+  const mk = el("marker", {id:"ah", viewBox:"0 0 10 10", refX:"8", refY:"5",
+                           markerWidth:"5.5", markerHeight:"5.5", orient:"auto-start-reverse"});
+  mk.appendChild(el("path", {d:"M0,1 L9,5 L0,9 z", fill:"var(--hot)"}));
+  defs.appendChild(mk); svg.appendChild(defs);
+
+  STUB.forEach(([a, p, nm]) => {
+    svg.appendChild(el("line", {class:"stub", x1:P[a][0], y1:P[a][1], x2:p[0], y2:p[1]}));
+    const t = el("text", {class:"atomn", x:p[0], y:p[1] + (p[1] < P[a][1] ? -6 : 14)});
+    t.textContent = nm; svg.appendChild(t);
+  });
+  BOND.forEach(([a, b]) =>
+    svg.appendChild(el("line", {class:"bond", x1:P[a][0], y1:P[a][1], x2:P[b][0], y2:P[b][1]})));
+
+  const r = state.pick ? ROUTE[state.pick] : null;
+  if (r && r.dbl){
+    const [a, b] = r.dbl, [p, q] = offsetLine(P[a], P[b], 6);
+    svg.appendChild(el("line", {class:"dbl", x1:p[0], y1:p[1], x2:q[0], y2:q[1]}));
+  }
+  if (r && r.tri)
+    svg.appendChild(el("line", {class:"tri", x1:P.C9[0], y1:P.C9[1], x2:P.C19[0], y2:P.C19[1]}));
+
+  for (const k in P){
+    const t = el("text", {class:"atom", x:LAB[k][0], y:LAB[k][1]});
+    t.textContent = k; svg.appendChild(t);
+  }
+  if (state.cat === "C9"){
+    const b = SHIFTED.bond;
+    svg.appendChild(el("line", {class:"hbond off", x1:b[0][0], y1:b[0][1], x2:b[1][0], y2:b[1][1]}));
+    const ht = el("text", {class:"hyd off", x:SHIFTED.lab[0], y:SHIFTED.lab[1]});
+    ht.textContent = "H"; svg.appendChild(ht);
+  }
+  for (const k in H){
+    if (k === "H9" && state.cat === "C9") continue;
+    const h = H[k], on = state.live.indexOf(k) >= 0, picked = state.pick === k;
+    svg.appendChild(el("line", {class:"hbond" + (on ? "" : " off"),
+      x1:P[h.on][0], y1:P[h.on][1], x2:h.end[0], y2:h.end[1]}));
+    const t = el("text", {class:"hyd" + (on ? (picked ? " pick" : "") : " off"),
+                          x:h.lab[0], y:h.lab[1] + 5});
+    t.textContent = "H"; svg.appendChild(t);
+    if (on){
+      const hit = el("circle", {class:"hhit", cx:h.lab[0], cy:h.lab[1], r:16});
+      hit.addEventListener("click", () => { state.pick = k; render(); });
+      svg.appendChild(hit);
+    }
+  }
+  if (state.cat && !(r && (r.dbl || r.tri))){
+    const c = CHG[state.cat], g = el("g", {class:"chg"});
+    g.appendChild(el("circle", {cx:c[0], cy:c[1], r:9}));
+    const t = el("text", {x:c[0], y:c[1] + 5}); t.textContent = "+";
+    g.appendChild(t); svg.appendChild(g);
+  }
+  if (r){
+    const h = H[state.pick], hb = mid(P[h.on], h.end);
+    if (state.pick === "H19"){
+      curly(svg, hb, mid(P.C19, P.C9), 26);
+    } else {
+      const tgt = r.dbl ? mid(P[r.dbl[0]], P[r.dbl[1]]) : mid(P[h.on], P.C9);
+      curly(svg, hb, tgt, state.pick === "H9" ? 30 : 24);
+    }
+  }
+
+  const box = document.getElementById("scheme");
+  box.innerHTML = ""; box.appendChild(svg);
+}
+
+/* ---------------- the 3D pocket ---------------- */
+const PEA_C = 0x4a97d8, HUM_C = 0xd98a3a, LIG_C = 0xa8b0bb;
+let pscene, pcam, pren, pgroup, plabels = [], ptheta = 0.7, pphi = 1.25, prad = 26, pspin = true, pbuilt = false, pfailed = false;
+function V3(a){ return new THREE.Vector3(a[0], a[1], a[2]); }
+function pstick(atoms, color, ra, rb, cut){
+  const g = new THREE.Group();
+  const m = new THREE.MeshStandardMaterial({color, roughness:.42, metalness:.08});
+  const sp = new THREE.SphereGeometry(ra, 12, 10), v = atoms.map(a => V3(a[1]));
+  v.forEach(q => { const o = new THREE.Mesh(sp, m); o.position.copy(q); g.add(o); });
+  for (let i = 0; i < v.length; i++) for (let j = i+1; j < v.length; j++){
+    const d = v[i].distanceTo(v[j]);
+    if (d < cut){
+      const c = new THREE.Mesh(new THREE.CylinderGeometry(rb, rb, d, 9, 1, true), m);
+      c.position.copy(v[i]).add(v[j]).multiplyScalar(.5);
+      c.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), v[j].clone().sub(v[i]).normalize());
+      g.add(c);
+    }
+  }
+  return g;
+}
+const SUPER = {"0":"\u2070","1":"\u00b9","2":"\u00b2","3":"\u00b3","4":"\u2074",
+               "5":"\u2075","6":"\u2076","7":"\u2077","8":"\u2078","9":"\u2079"};
+const CAP = {ALA:"Ala",CYS:"Cys",ASP:"Asp",GLU:"Glu",PHE:"Phe",GLY:"Gly",HIS:"His",ILE:"Ile",
+             LYS:"Lys",LEU:"Leu",MET:"Met",ASN:"Asn",PRO:"Pro",GLN:"Gln",ARG:"Arg",SER:"Ser",
+             THR:"Thr",VAL:"Val",TRP:"Trp",TYR:"Tyr"};
+const nice = r => (CAP[r.name] || r.name) + r.num.split("").map(d => SUPER[d]).join("");
+function plabel(txt, pos, cls){
+  const e = document.createElement("div"); e.className = "p3 " + cls; e.textContent = txt;
+  document.getElementById("plabels").appendChild(e);
+  plabels.push({el:e, v:pos});
+}
+function buildPocket(){
+  const box = document.getElementById("pocket");
+  box.innerHTML = '<div id="plabels"></div>' +
+    '<div id="pkey"><div><span style="background:#4a97d8"></span>pea &mdash; predicted model</div>' +
+    '<div><span style="background:#d98a3a"></span>human &mdash; crystal structure 1W6K</div>' +
+    '<div><span style="background:#a8b0bb"></span>lanosterol, as bound in 1W6K</div></div>' +
+    '<div id="phint">drag to rotate &middot; scroll to zoom</div>';
+  pscene = new THREE.Scene();
+  pscene.add(new THREE.HemisphereLight(0xdfe8f4, 0x202a35, .95));
+  const d1 = new THREE.DirectionalLight(0xffffff, .75); d1.position.set(1,1.1,.8); pscene.add(d1);
+  const d2 = new THREE.DirectionalLight(0xbcd2ea, .3); d2.position.set(-1,-.4,-.9); pscene.add(d2);
+  pcam = new THREE.PerspectiveCamera(42, 560/360, .5, 500);
+  pren = new THREE.WebGLRenderer({antialias:true});
+  pren.setPixelRatio(Math.min(devicePixelRatio, 2));
+  pren.setClearColor(0x0e1116); pren.setSize(560, 360);
+  box.insertBefore(pren.domElement, box.firstChild);
+  pgroup = new THREE.Group(); pscene.add(pgroup);
+  pgroup.add(pstick(POCKET.lig, LIG_C, .26, .15, 1.75));
+  plabel("lanosterol", new THREE.Vector3(0, -5.5, 0), "lig");
+  [["pea", POCKET.pea, PEA_C], ["hum", POCKET.hum, HUM_C]].forEach(([cls, set, col]) => {
+    for (const k in set){
+      const r = set[k], sc = r.atoms.filter(a => a[0] !== "N" && a[0] !== "C" && a[0] !== "O");
+      pgroup.add(pstick(sc.length ? sc : r.atoms, col, .22, .13, 1.8));
+      const c = new THREE.Vector3();
+      (sc.length ? sc : r.atoms).forEach(a => c.add(V3(a[1])));
+      c.divideScalar(sc.length || r.atoms.length);
+      plabel(nice(r), c.clone().multiplyScalar(1.18), cls);
+    }
+  });
+  pbuilt = true;
+  pframe();
+}
+function pframe(){
+  if (!pbuilt || pfailed) return;
+  requestAnimationFrame(pframe);
+  if (document.getElementById("pocket").classList.contains("hidden")) return;
+  if (pspin) ptheta += .0011;
+  pcam.position.set(prad*Math.sin(pphi)*Math.cos(ptheta), prad*Math.cos(pphi), prad*Math.sin(pphi)*Math.sin(ptheta));
+  pcam.lookAt(0,0,0);
+  pren.render(pscene, pcam);
+  const w = 560, h = 360;
+  plabels.forEach(o => {
+    const q = o.v.clone().project(pcam);
+    const hw = o.el.offsetWidth/2 + 6, hh = o.el.offsetHeight/2 + 4;
+    o.el.style.opacity = q.z < 1 ? 1 : 0;
+    o.el.style.left = Math.max(hw, Math.min(w-hw, (q.x*.5+.5)*w)) + "px";
+    o.el.style.top  = Math.max(hh, Math.min(h-hh, (-q.y*.5+.5)*h)) + "px";
+  });
+}
+(function pdrag(){
+  const box = document.getElementById("pocket");
+  let on = false, px = 0, py = 0, t = 0;
+  box.addEventListener("pointerdown", e => { on = true; px = e.clientX; py = e.clientY;
+    pspin = false; clearTimeout(t); box.setPointerCapture(e.pointerId); });
+  box.addEventListener("pointermove", e => { if (!on) return;
+    ptheta -= (e.clientX - px)*.0075;
+    pphi = Math.max(.1, Math.min(Math.PI - .1, pphi - (e.clientY - py)*.0075));
+    px = e.clientX; py = e.clientY; });
+  addEventListener("pointerup", () => { if (!on) return; on = false; t = setTimeout(() => pspin = true, 5000); });
+  box.addEventListener("wheel", e => { e.preventDefault();
+    prad = Math.max(12, Math.min(70, prad*(1 + e.deltaY*.0013))); }, {passive:false});
+})();
+
+/* ---------------- outcome + residues ---------------- */
+let swapped = {}, justArrived = false;
+function render(){
+  draw();
+  const o = document.getElementById("outcome"), r = state.pick ? ROUTE[state.pick] : null;
+  if (!r){ o.classList.add("hidden"); }
+  else {
+    o.classList.remove("hidden");
+    o.className = r.who === "plant" ? "plant" : r.who === "animal" ? "animal" : "";
+    o.querySelector(".who").textContent =
+      r.who === "plant" ? "plants" : r.who === "animal" ? "animals and fungi" : "minor product";
+    o.querySelector("h3").textContent = r.name + "  \u2014  " + r.feat;
+    o.querySelector("p").textContent = r.say;
+  }
+  const R = document.getElementById("resid");
+  if (!state.resid){ R.innerHTML = ""; return; }
+  let h = '<table><tr><th>Position<br><span style="font-weight:400;text-transform:none">pea / human</span></th>' +
+          '<th>Pea cycloartenol synthase</th><th>Cow lanosterol synthase</th>' +
+          '<th>To the product<br><span style="font-weight:400;text-transform:none">pea model / 1W6K</span></th><th></th></tr>';
+  RES.forEach((x, i) => {
+    const sw = swapped[i] && state.resid > 1;
+    h += `<tr class="${sw ? "swapped" : ""}"><td class="d">${x.pos}</td>` +
+         `<td class="pea">${sw ? x.swap : x.pea}</td><td class="cow">${x.cow}</td>` +
+         `<td class="d"><span style="color:var(--plant-d)">${x.dp}</span> / ` +
+         `<span style="color:var(--animal-d)">${x.d}</span> \u00c5</td>` +
+         `<td style="color:var(--faint);font-size:12px">${x.note}</td></tr>`;
+  });
+  h += "</table>";
+  if (state.resid > 1){
+    const both = swapped[1] && swapped[2];
+    h += '<div class="swapbtns">' +
+         `<button data-s="1" class="${swapped[1] ? "on" : ""}">His\u2074\u2077\u2077 \u2192 Asn</button>` +
+         `<button data-s="2" class="${swapped[2] ? "on" : ""}">Ile\u2074\u2078\u00b9 \u2192 Val</button>` +
+         `<span style="font-size:13px;color:${both ? "var(--animal-d)" : "var(--mute)"};font-weight:${both ? 600 : 400}">` +
+         (both ? "\u2192 99% lanosterol" :
+          (swapped[1] || swapped[2]) ? "\u2192 one change alone shifts the product only part of the way"
+                                     : "\u2192 cycloartenol") + "</span></div>";
+    h += '<p class="note">Product figures from Lodeiro, Schulz-Gasch &amp; Matsuda 2005, who made both ' +
+         'changes in <i>Arabidopsis</i> cycloartenol synthase. The pea carries the same three residues at ' +
+         'the same numbers. The single-mutant yields are in the paper, which I read only as its abstract.</p>';
+  }
+  R.innerHTML = h;
+  R.querySelectorAll("button[data-s]").forEach(b =>
+    b.onclick = () => { const i = +b.dataset.s; swapped[i] = !swapped[i]; render(); });
+  if (justArrived && R.scrollIntoView){ justArrived = false; R.scrollIntoView({block:"end", behavior:"smooth"}); }
+}
+
+/* ---------------- UI ---------------- */
+const olEl = document.getElementById("steps");
+STEPS.forEach((s, i) => {
+  const li = document.createElement("li");
+  li.className = "step";
+  li.innerHTML = '<div class="num"><span>' + (i+1) + '</span></div><div class="txt"><h3>' +
+    s.t + '</h3><div class="body">' + s.b + '<p class="res">' + s.r + '</p></div></div>';
+  li.onclick = () => { if (i <= step) go(i); };
+  olEl.appendChild(li);
+});
+const btnNext = document.getElementById("next"), btnBack = document.getElementById("back"),
+      counter = document.getElementById("count");
+let step = -1;
+const CAPS = ["The substrate and the cascade are drawn in full in the sources; this panel picks up at the ring fusion.",
+  "", "", "", "", "", ""];
+function go(i){
+  step = i;
+  const was = state.resid || 0;
+  state = Object.assign({}, STEPS[i].s);
+  justArrived = state.resid > 0 && was === 0;
+  const pk = document.getElementById("pocket"), sc = document.getElementById("scheme");
+  pk.classList.toggle("hidden", !state.pocket);
+  sc.classList.toggle("hidden", !!state.pocket);
+  if (state.pocket && !pfailed){
+    try { if (!pbuilt) buildPocket(); else pframe(); }
+    catch (err){
+      pfailed = true;
+      document.getElementById("pocket").innerHTML =
+        '<div class="pfail">The 3D view needs WebGL, which this browser has switched off.' +
+        '<br>Everything else on this page works without it.</div>';
+    }
+  }
+  document.getElementById("cap").textContent = state.pocket
+    ? "Pea model superposed on the human crystal structure, centred on the bound product. "
+      + "The pea enzyme does not bind lanosterol in this pose \u2014 the overlap is the point."
+    : i >= 2
+    ? "Rings B and C at the fusion carbon, drawn flat. Grey stubs lead to the rest of the skeleton. "
+      + "Charges are circled; curly arrows show where the electrons go."
+    : CAPS[i];
+  render();
+  [...olEl.children].forEach((li, j) => {
+    li.className = "step" + (j < i ? " done" : j === i ? " current" : "");
+  });
+  const cur = olEl.children[i];
+  if (cur.scrollIntoView) cur.scrollIntoView({block:"nearest", behavior:"smooth"});
+  btnBack.disabled = i === 0;
+  btnNext.disabled = i === STEPS.length - 1;
+  btnNext.textContent = i === STEPS.length - 1 ? "Done" : "Do step " + (i+2);
+  counter.textContent = "step " + (i+1) + " of " + STEPS.length;
+}
+btnNext.onclick = () => { if (step < STEPS.length - 1) go(step + 1); };
+btnBack.onclick = () => { if (step > 0) go(step - 1); };
+addEventListener("keydown", e => {
+  if (e.target.tagName === "BUTTON") return;
+  if (e.key === "ArrowRight" || e.key === " ") { e.preventDefault(); btnNext.click(); }
+  if (e.key === "ArrowLeft") btnBack.click();
+});
+go(0);
+</script>
+</body>
+</html>

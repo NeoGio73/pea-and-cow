@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chapter 4 — Iron or Magnesium</title>
+<style>
+  :root{
+    --ink:#1b1d21; --mute:#5d636e; --faint:#8a9099; --line:#d9dce2; --bg:#f6f7f9;
+    --plant:#2f7dc4; --plant-d:#1d5c96; --plant-bg:#e4effa;
+    --animal:#cf7a2b; --animal-d:#9a5612; --animal-bg:#fbeedd;
+    --both:#4a5159; --go:#1f9254; --hot:#d4443c; --panel:#fff;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{font:16px/1.5 ui-sans-serif,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;color:var(--ink);background:var(--bg)}
+  #app{display:flex;height:100vh;min-height:600px}
+  #panel{width:400px;min-width:400px;background:var(--panel);border-right:1px solid var(--line);
+         display:flex;flex-direction:column;overflow:hidden}
+  #head{padding:18px 20px 12px;border-bottom:1px solid var(--line)}
+  #head h1{margin:0 0 2px;font-size:17px;letter-spacing:-.01em}
+  #head .sub{font-size:13px;color:var(--mute)}
+  #head .note{margin:9px 0 0;font-size:11.5px;line-height:1.45;color:var(--mute)}
+  ol#steps{list-style:none;margin:0;padding:8px 0 4px;overflow-y:auto;flex:1}
+  li.step{display:flex;gap:12px;padding:9px 20px 9px 18px;border-left:3px solid transparent;cursor:pointer}
+  li.step:hover{background:#fafbfc}
+  li.step.current{border-left-color:var(--ink);background:#fbfcfd;cursor:default}
+  .num{flex:0 0 26px;height:26px;border-radius:50%;border:1.5px solid var(--line);color:var(--mute);
+       display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;
+       font-variant-numeric:tabular-nums;transition:background .25s,border-color .25s,color .25s}
+  li.step.current .num{border-color:var(--ink);color:var(--ink)}
+  li.step.done .num{background:var(--go);border-color:var(--go);color:#fff}
+  li.step.done .num::after{content:"\2713"}
+  li.step.done .num span{display:none}
+  .txt{flex:1;min-width:0}
+  .txt h3{margin:3px 0 0;font-size:14.5px;font-weight:600;letter-spacing:-.005em}
+  li.step:not(.current) .body{display:none}
+  .body{font-size:13.5px;color:var(--mute);margin-top:6px}
+  .body p{margin:0 0 8px}
+  .res{color:var(--ink);font-weight:600;font-size:13px;background:#f1f4f8;border-left:3px solid var(--plant);
+       padding:7px 10px;border-radius:0 4px 4px 0;margin:0}
+  #foot{padding:12px 20px 16px;border-top:1px solid var(--line);display:flex;gap:8px;align-items:center}
+  button{font:inherit;font-size:13.5px;padding:8px 14px;border-radius:7px;border:1px solid var(--line);
+         background:#fff;color:var(--ink);cursor:pointer}
+  button:hover:not(:disabled){background:#f2f4f7}
+  button:disabled{opacity:.4;cursor:default}
+  button.go{background:var(--ink);border-color:var(--ink);color:#fff}
+  button.go:hover:not(:disabled){background:#000}
+  #count{margin-left:auto;font-size:12.5px;color:var(--mute);font-variant-numeric:tabular-nums}
+  #view{flex:1;display:flex;flex-direction:column;min-width:0;overflow-y:auto}
+  #map{padding:18px 24px 4px}
+  svg{display:block;overflow:visible;max-width:100%}
+  .nd{fill:#fff;stroke:#c3c9d2;stroke-width:1.4}
+  .nd.both{stroke:var(--both)}
+  .nd.plant{fill:var(--plant-bg);stroke:var(--plant)}
+  .nd.animal{fill:var(--animal-bg);stroke:var(--animal)}
+  .nt{font:600 12.5px ui-sans-serif,sans-serif;text-anchor:middle;fill:var(--ink)}
+  .nt.sm{font-size:11px;font-weight:500;fill:var(--mute)}
+  .ed{stroke:#aab1bb;stroke-width:2;fill:none;marker-end:url(#a4)}
+  .ed.both{stroke:var(--both)}
+  .ed.plant{stroke:var(--plant);marker-end:url(#a4p)}
+  .ed.animal{stroke:var(--animal);marker-end:url(#a4a)}
+  .ed.dead{stroke:#d9dce2;stroke-dasharray:5 4;marker-end:url(#a4d)}
+  .el{font:600 11px ui-sans-serif,sans-serif;text-anchor:middle;fill:var(--mute)}
+  .el.plant{fill:var(--plant-d)}.el.animal{fill:var(--animal-d)}.el.dead{fill:#b6bcc5;font-weight:500}
+  .fade{opacity:.16}
+  #cap{padding:0 24px 12px;font-size:12px;color:var(--faint);max-width:720px}
+  #tbl{margin:0 24px 26px;max-width:860px}
+  table{border-collapse:collapse;width:100%;font-size:13px;background:#fff;table-layout:fixed}
+  th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top;
+        overflow-wrap:anywhere}
+  th{font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--faint);font-weight:600}
+  tr.grp td{background:#f1f4f8;font-size:11.5px;font-weight:600;text-transform:uppercase;
+            letter-spacing:.04em;color:var(--mute);padding:5px 10px}
+  td.vcell{font-variant-numeric:tabular-nums}
+  td.vcell b{white-space:nowrap;display:inline}
+  .ok{color:var(--go);font-weight:600}
+  .no{color:var(--hot);font-weight:600}
+  .hit{color:var(--faint);font-size:11.5px;display:block;margin-top:2px;line-height:1.4}
+  .hidden{display:none}
+  @media (max-width:1000px){
+    #app{flex-direction:column;height:auto}
+    #panel{width:100%;min-width:0;border-right:none;border-bottom:1px solid var(--line)}
+    ol#steps{overflow:visible}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <aside id="panel">
+    <div id="head">
+      <h1>Iron or magnesium</h1>
+      <div class="sub">Chapter 4 &middot; The Pea and the Cow</div>
+      <p class="note">Every enzyme searched the same way: a reviewed <i>Arabidopsis</i> sequence
+      (or, for ALA synthase, a cow one) blasted against the whole pea and cow proteomes.</p>
+    </div>
+    <ol id="steps"></ol>
+    <div id="foot">
+      <button id="back">Back</button>
+      <button id="next" class="go">Do step 1</button>
+      <span id="count"></span>
+    </div>
+  </aside>
+  <main id="view">
+    <div id="map"></div>
+    <div id="cap"></div>
+    <div id="tbl"></div>
+  </main>
+</div>
+<script>
+const CH4 =
+{"hemb": {"label": "ALA dehydratase", "side": "shared", "qlen": 430, "pea": {"acc": "A0A9D5AF40", "pid": 77.4, "aln": 434, "ev": 0.0}, "cow": {"acc": "Q58DK5", "pid": 42.2, "aln": 306, "ev": 7.55e-76}, "cow_name": "Delta-aminolevulinic acid dehydratase", "pea_name": "Delta-aminolevulinic acid dehydratase", "real": true}, "hemc": {"label": "PBG deaminase", "side": "shared", "qlen": 382, "pea": {"acc": "A0A9D4VS91", "pid": 79.6, "aln": 339, "ev": 0.0}, "cow": {"acc": "Q2KIN5", "pid": 37.7, "aln": 308, "ev": 3.73e-50}, "cow_name": "Porphobilinogen deaminase", "pea_name": "Porphobilinogen deaminase, chloroplastic", "real": true}, "urod": {"label": "Uroporphyrinogen decarboxylase", "side": "shared", "qlen": 394, "pea": {"acc": "A0A9D4WWA2", "pid": 77.5, "aln": 383, "ev": 0.0}, "cow": {"acc": "A0AAA9RWR1", "pid": 34.2, "aln": 342, "ev": 2.58e-66}, "cow_name": "Uroporphyrinogen decarboxylase", "pea_name": "Uroporphyrinogen decarboxylase", "real": true}, "cpox": {"label": "Coproporphyrinogen oxidase", "side": "shared", "qlen": 233, "pea": {"acc": "A0A9D4Y9E5", "pid": 67.1, "aln": 243, "ev": 2.91e-104}, "cow": {"acc": "A0AAA9RZR6", "pid": 41.8, "aln": 182, "ev": 1.93e-44}, "cow_name": "Oxygen-dependent coproporphyrinogen-III oxidase, mitochondrial", "pea_name": "coproporphyrinogen oxidase", "real": true}, "ppox": {"label": "Protoporphyrinogen oxidase", "side": "shared", "qlen": 537, "pea": {"acc": "A0A9D5A8W9", "pid": 77.6, "aln": 539, "ev": 0.0}, "cow": {"acc": "P56602", "pid": 27.1, "aln": 491, "ev": 3.11e-29}, "cow_name": "Protoporphyrinogen oxidase", "pea_name": "Protoporphyrinogen oxidase", "real": true}, "fech2": {"label": "Ferrochelatase", "side": "shared", "qlen": 512, "pea": {"acc": "A0A9D4VIH0", "pid": 84.0, "aln": 455, "ev": 0.0}, "cow": {"acc": "P22600", "pid": 43.5, "aln": 331, "ev": 7.14e-79}, "cow_name": "Ferrochelatase, mitochondrial", "pea_name": "Ferrochelatase", "real": true}, "chlh": {"label": "Mg-chelatase subunit H", "side": "plant", "qlen": 1381, "pea": {"acc": "A0A9D4W9D3", "pid": 84.8, "aln": 1383, "ev": 0.0}, "cow": {"acc": "F1MMJ6", "pid": 24.0, "aln": 171, "ev": 3.1}, "cow_name": "Capping protein regulator and myosin 1 linker 1", "pea_name": "magnesium chelatase", "real": false}, "chli": {"label": "Mg-chelatase subunit I", "side": "plant", "qlen": 418, "pea": {"acc": "A0A9D5H0L1", "pid": 79.4, "aln": 422, "ev": 0.0}, "cow": {"acc": "A0A3Q1LKN6", "pid": 24.8, "aln": 226, "ev": 0.029}, "cow_name": "DNA replication licensing factor MCM2", "pea_name": "Mg-protoporphyrin IX chelatase", "real": false}, "chld": {"label": "Mg-chelatase subunit D", "side": "plant", "qlen": 760, "pea": {"acc": "A0A9D4YMU1", "pid": 79.5, "aln": 765, "ev": 0.0}, "cow": {"acc": "P56652", "pid": 29.7, "aln": 128, "ev": 0.009}, "cow_name": "Inter-alpha-trypsin inhibitor heavy chain H3", "pea_name": "Mg-protoporphyrin IX chelatase", "real": false}, "hema": {"label": "Glutamyl-tRNA reductase", "side": "plant", "qlen": 530, "pea": {"acc": "A0A9D4YBG2", "pid": 72.3, "aln": 542, "ev": 0.0}, "cow": {"acc": "A0A3Q1MAA5", "pid": 27.8, "aln": 72, "ev": 3.3}, "cow_name": "Mitogen-activated protein kinase kinase kinase 4", "pea_name": "Glutamyl-tRNA reductase", "real": false}, "alas": {"label": "ALA synthase", "side": "animal", "qlen": 587, "pea": {"acc": "A0A9D4X0H1", "pid": 33.0, "aln": 418, "ev": 6.55e-48}, "cow": {"acc": "Q3ZC31", "pid": 100.0, "aln": 587, "ev": 0.0}, "cow_name": "5-aminolevulinate synthase, erythroid-specific, mitochondrial", "pea_name": "Aminotransferase class I/classII large domain-containing protein (Fragment)", "real": true}};
+/* ---------------- the pathway map ---------------- */
+const NODE = {
+  glu : {x: 92, y: 58, w:122, h:40, t:"glutamate",            cls:"plant",  sm:"in the chloroplast"},
+  suc : {x: 92, y:206, w:152, h:40, t:"succinyl-CoA + glycine", cls:"animal", sm:"in the mitochondrion"},
+  ala : {x:300, y:132, w: 96, h:40, t:"ALA",                  cls:"both",   sm:"5-aminolevulinate"},
+  ppix: {x:582, y:132, w:150, h:44, t:"protoporphyrin IX",    cls:"both",   sm:"the shared tetrapyrrole"},
+  heme: {x:812, y: 58, w:104, h:40, t:"HEME",                 cls:"both",   sm:"pea and cow"},
+  chl : {x:812, y:206, w:124, h:40, t:"CHLOROPHYLL",          cls:"plant",  sm:"pea only"}
+};
+const EDGE = [
+  {f:"glu", t:"ala", cls:"plant",  lab:"glutamyl-tRNA reductase", at:3},
+  {f:"suc", t:"ala", cls:"animal", lab:"ALA synthase",            at:3},
+  {f:"ala", t:"ppix",cls:"both",   lab:"5 shared enzymes",at:4},
+  {f:"ppix",t:"heme",cls:"both",   lab:"ferrochelatase + Fe\u00b2\u207a", at:5},
+  {f:"ppix",t:"chl", cls:"plant",  lab:"Mg-chelatase + Mg\u00b2\u207a",   at:5}
+];
+/* which table rows belong to which block, in order */
+const ROWS = [
+  {grp:"Making ALA \u2014 the two kingdoms differ", at:3},
+  {k:"hema", at:3, only:"plant"},  {k:"alas", at:3, only:"animal"},
+  {grp:"ALA to protoporphyrin IX \u2014 shared", at:4},
+  {k:"hemb", at:4}, {k:"hemc", at:4}, {k:"urod", at:4}, {k:"cpox", at:4}, {k:"ppox", at:4},
+  {grp:"Putting the metal in \u2014 the fork", at:5},
+  {k:"fech2", at:5}, {k:"chlh", at:6}, {k:"chli", at:6}, {k:"chld", at:6}
+];
+
+/* ---------------- steps ---------------- */
+const STEPS = [
+ {t:"Both kingdoms build the same ring",
+  b:`<p>Heme and chlorophyll look nothing alike and do nothing alike &mdash; one carries oxygen in blood,
+     the other catches photons in a leaf. They are made from the same molecule.</p>
+     <p>Protoporphyrin IX: four pyrrole rings, one big flat conjugated system, a hole in the middle.</p>`,
+  r:"One tetrapyrrole, two destinies. The whole chapter is about what goes in the hole.",
+  s:{upto:2, rows:0}},
+
+ {t:"They don't even start the same way",
+  b:`<p>Before the shared ring there is a shared building block, ALA. But the pea and the cow make
+     ALA by different chemistry from different starting materials, in different compartments.</p>
+     <p>The pea takes glutamate and reduces it, in the chloroplast. The cow condenses succinyl-CoA
+     with glycine, in the mitochondrion.</p>`,
+  r:"Two routes in, and each kingdom's enzyme is missing from the other: glutamyl-tRNA reductase finds nothing in the cow at E = 3, and ALA synthase finds only a distant family relative in the pea.",
+  s:{upto:3, rows:3}},
+
+ {t:"The middle is shared, and clearly so",
+  b:`<p>From ALA onward the two pathways run on the same five enzymes, in the same order, through the
+     same intermediates. They are ordinary orthologues: unmistakable, and about as divergent as the
+     middle of chapter 1's ladder.</p>`,
+  r:"All five present in both, at 27\u201344% identity to the plant query and E values from 10\u207b\u00b2\u2079 to 10\u207b\u2077\u2076. Nothing ambiguous here.",
+  s:{upto:4, rows:4}},
+
+ {t:"Now put the metal in",
+  b:`<p>Protoporphyrin IX is the fork. Drop in Fe&sup2;&#8314; and you get heme. Drop in Mg&sup2;&#8314;
+     and you are on the way to chlorophyll.</p>
+     <p>Ferrochelatase does the iron. Both kingdoms have it, and it is a solid orthologue.</p>`,
+  r:"Ferrochelatase: 84% in the pea, 44% in the cow at E = 7 \u00d7 10\u207b\u2077\u2079. Both animals and plants make heme.",
+  s:{upto:5, rows:5}},
+
+ {t:"Ask the cow for the chlorophyll machinery",
+  b:`<p>Magnesium chelatase is not one enzyme but three subunits that work as a machine: H, I and D.
+     Search the cow's 51,620 proteins for each of them.</p>
+     <p>Every search returns something. Read the E values before you read the names.</p>`,
+  r:"Best cow hits at E = 3, 0.03 and 0.009. In chapter 2 an E of 0.002 was a real relative. These are worse than that.",
+  s:{upto:5, rows:6, names:0}},
+
+ {t:"Now read what actually came back",
+  b:`<p>A capping protein regulator. A DNA replication licensing factor. A trypsin inhibitor heavy
+     chain. None of them has anything to do with chlorophyll.</p>
+     <p>Two of the three are real fold matches &mdash; MCM2 is an AAA+ ATPase, like the ChlI subunit,
+     and the inhibitor heavy chain carries a VWA domain, like ChlD. The shapes are shared. The job is not.</p>`,
+  r:"The cow has no magnesium chelatase. A student who trusts the top hit concludes that cows make chlorophyll using a myosin linker.",
+  s:{upto:5, rows:6, names:1}},
+
+ {t:"What this chapter measures that the others did not",
+  b:`<p>Chapters 1 to 3 measured <i>divergence</i> &mdash; how far two versions of the same protein had
+     drifted, and what survived the drift. Every protein in them existed in both organisms.</p>
+     <p>This one measures <i>presence and absence</i>. The question is not how similar the cow's
+     magnesium chelatase is. It is that there isn't one.</p>`,
+  r:"Same two organisms, same method, a different kind of answer: four of eleven enzymes are in one kingdom and simply not in the other.",
+  s:{upto:6, rows:6, names:1}}
+];
+
+/* ---------------- draw the map ---------------- */
+const NS = "http://www.w3.org/2000/svg";
+const E = (n,a) => { const e = document.createElementNS(NS,n); for (const k in a) e.setAttribute(k,a[k]); return e; };
+function head(id,col){ const m=E("marker",{id,viewBox:"0 0 10 10",refX:"9",refY:"5",
+  markerWidth:"5",markerHeight:"5",orient:"auto-start-reverse"});
+  m.appendChild(E("path",{d:"M0,1 L9,5 L0,9 z",fill:col})); return m; }
+function drawMap(upto){
+  const svg = E("svg",{viewBox:"0 0 980 290",width:"980",height:"290"});
+  const defs = E("defs");
+  [["a4","#aab1bb"],["a4p","#2f7dc4"],["a4a","#cf7a2b"],["a4d","#d9dce2"]].forEach(([i,c]) => defs.appendChild(head(i,c)));
+  svg.appendChild(defs);
+  EDGE.forEach(e => {
+    const A = NODE[e.f], B = NODE[e.t], on = upto >= e.at;
+    const x1 = A.x + A.w/2 + 4, x2 = B.x - B.w/2 - 10;
+    const y1 = A.y, y2 = B.y, mx = (x1 + x2)/2;
+    const g = E("g", on ? {} : {class:"fade"});
+    g.appendChild(E("path",{class:"ed " + e.cls,
+      d:`M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}`}));
+    const lx = (y1 === y2) ? mx : x1 + (x2 - x1) * 0.42;
+    const t = E("text",{class:"el " + e.cls, x:lx, y:(y1+y2)/2 + (y1===y2 ? -11 : (y2>y1 ? 24 : -18))});
+    t.textContent = e.lab; g.appendChild(t);
+    svg.appendChild(g);
+  });
+  for (const k in NODE){
+    const n = NODE[k], on = upto >= (k==="chl" || k==="heme" ? 5 : k==="ppix" ? 2 : k==="ala" ? 3 : 2);
+    const g = E("g", on ? {} : {class:"fade"});
+    g.appendChild(E("rect",{class:"nd " + n.cls, x:n.x-n.w/2, y:n.y-n.h/2, width:n.w, height:n.h, rx:8}));
+    const t = E("text",{class:"nt", x:n.x, y:n.y + (n.sm ? -1 : 5)}); t.textContent = n.t; g.appendChild(t);
+    if (n.sm){ const s = E("text",{class:"nt sm", x:n.x, y:n.y + 13}); s.textContent = n.sm; g.appendChild(s); }
+    svg.appendChild(g);
+  }
+  const m = document.getElementById("map"); m.innerHTML = ""; m.appendChild(svg);
+}
+
+/* ---------------- the table ---------------- */
+function ev(x){
+  if (x === 0) return "0";
+  const e = Math.floor(Math.log10(x));
+  return (x >= 0.001 && x < 1000) ? String(+x.toPrecision(2)) : "10" + sup(e);
+}
+function sup(n){ const S={"-":"\u207b","0":"\u2070","1":"\u00b9","2":"\u00b2","3":"\u00b3","4":"\u2074",
+  "5":"\u2075","6":"\u2076","7":"\u2077","8":"\u2078","9":"\u2079"};
+  return String(n).split("").map(c => S[c] || c).join(""); }
+function drawTable(st){
+  const box = document.getElementById("tbl");
+  if (!st.rows){ box.innerHTML = ""; return; }
+  let h = '<table><tr><th style="width:26%">Enzyme</th><th style="width:28%">In the pea</th>' +
+          '<th style="width:28%">In the cow</th><th style="width:18%">Verdict</th></tr>';
+  ROWS.forEach(r => {
+    if (st.rows < r.at) return;
+    if (r.grp){ h += `<tr class="grp"><td colspan="4">${r.grp}</td></tr>`; return; }
+    const v = CH4[r.k]; if (!v) return;
+    const P = v.pea, C = v.cow;
+    const strong = C && C.ev < 1e-10;
+    const pcell = P ? `<b>${P.pid}%</b><span class="hit">E = ${ev(P.ev)}<br>${v.pea_name || "\u2014"}</span>` : "no hit";
+    const ccell = C ? `<b>${C.pid}%</b><span class="hit">E = ${ev(C.ev)}` +
+                      (st.names ? `<br>${v.cow_name || "\u2014"}` : "") + `</span>` : "no hit";
+    let verdict;
+    if (r.only === "plant")  verdict = strong ? "" : '<span class="no">plant only</span>';
+    else if (r.only === "animal") verdict = '<span class="no">animal route</span>';
+    else verdict = strong ? '<span class="ok">both kingdoms</span>' : '<span class="no">plant only</span>';
+    if (r.k === "alas") verdict = '<span class="no">animal route</span>';
+    h += `<tr><td><b>${v.label}</b></td><td class="vcell">${pcell}</td>` +
+         `<td class="vcell">${ccell}</td><td>${verdict}</td></tr>`;
+  });
+  h += "</table>";
+  if (st.names) h += '<p style="font-size:11.5px;color:var(--faint);margin:9px 0 0">' +
+    'The pea\'s best match for ALA synthase is an aminotransferase of the same fold family at 33% ' +
+    'identity, not an ALA synthase. Same lesson, pointing the other way.</p>';
+  box.innerHTML = h;
+}
+
+/* ---------------- UI ---------------- */
+const olEl = document.getElementById("steps");
+STEPS.forEach((s,i) => {
+  const li = document.createElement("li");
+  li.className = "step";
+  li.innerHTML = '<div class="num"><span>' + (i+1) + '</span></div><div class="txt"><h3>' +
+    s.t + '</h3><div class="body">' + s.b + '<p class="res">' + s.r + '</p></div></div>';
+  li.onclick = () => { if (i <= step) go(i); };
+  olEl.appendChild(li);
+});
+const btnNext = document.getElementById("next"), btnBack = document.getElementById("back"),
+      counter = document.getElementById("count");
+let step = -1;
+function go(i){
+  step = i;
+  const st = STEPS[i].s;
+  drawMap(st.upto); drawTable(st);
+  document.getElementById("cap").textContent = st.rows
+    ? "Identities are to the query sequence, not pea against cow directly. An E value below 10\u207b\u00b9\u2070 over most of the length is an orthologue; anything near 1 is noise."
+    : "Two kingdoms, one tetrapyrrole.";
+  [...olEl.children].forEach((li,j) => { li.className = "step" + (j<i ? " done" : j===i ? " current" : ""); });
+  const cur = olEl.children[i];
+  if (cur.scrollIntoView) cur.scrollIntoView({block:"nearest", behavior:"smooth"});
+  btnBack.disabled = i === 0;
+  btnNext.disabled = i === STEPS.length - 1;
+  btnNext.textContent = i === STEPS.length - 1 ? "Done" : "Do step " + (i+2);
+  counter.textContent = "step " + (i+1) + " of " + STEPS.length;
+}
+btnNext.onclick = () => { if (step < STEPS.length-1) go(step+1); };
+btnBack.onclick = () => { if (step > 0) go(step-1); };
+addEventListener("keydown", e => {
+  if (e.target.tagName === "BUTTON") return;
+  if (e.key === "ArrowRight" || e.key === " "){ e.preventDefault(); btnNext.click(); }
+  if (e.key === "ArrowLeft") btnBack.click();
+});
+go(0);
+</script>
+</body>
+</html>

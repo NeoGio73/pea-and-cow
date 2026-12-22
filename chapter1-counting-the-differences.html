@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chapter 1 — Counting the Differences</title>
+<style>
+  :root{
+    --ink:#1b1d21; --mute:#5d636e; --faint:#8a9099; --line:#d9dce2; --bg:#f6f7f9;
+    --plant:#2f7dc4; --plant-d:#1d5c96; --plant-bg:#dbe9f7;
+    --animal:#cf7a2b; --animal-d:#9a5612; --animal-bg:#fbe8d4;
+    --go:#1f9254; --panel:#fff;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{font:16px/1.5 ui-sans-serif,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;color:var(--ink);background:var(--bg)}
+  #app{display:flex;height:100vh;min-height:560px}
+  /* ---------- left: the numbered procedure ---------- */
+  #panel{width:392px;min-width:392px;background:var(--panel);border-right:1px solid var(--line);
+         display:flex;flex-direction:column;overflow:hidden}
+  #head{padding:18px 20px 12px;border-bottom:1px solid var(--line)}
+  #head h1{margin:0 0 2px;font-size:17px;letter-spacing:-.01em}
+  #head .sub{font-size:13px;color:var(--mute)}
+  #head .note{margin:9px 0 0;font-size:11.5px;line-height:1.45;color:var(--mute)}
+  ol#steps{list-style:none;margin:0;padding:8px 0 4px;overflow-y:auto;flex:1}
+  li.step{display:flex;gap:12px;padding:9px 20px 9px 18px;border-left:3px solid transparent;cursor:pointer}
+  li.step:hover{background:#fafbfc}
+  li.step.current{border-left-color:var(--ink);background:#fbfcfd;cursor:default}
+  .num{flex:0 0 26px;height:26px;border-radius:50%;border:1.5px solid var(--line);color:var(--mute);
+       display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;
+       font-variant-numeric:tabular-nums;transition:background .25s,border-color .25s,color .25s}
+  li.step.current .num{border-color:var(--ink);color:var(--ink)}
+  li.step.done .num{background:var(--go);border-color:var(--go);color:#fff}
+  li.step.done .num::after{content:"\2713"}
+  li.step.done .num span{display:none}
+  .txt{flex:1;min-width:0}
+  .txt h3{margin:3px 0 0;font-size:14.5px;font-weight:600;letter-spacing:-.005em}
+  li.step:not(.current) .body{display:none}
+  .body{font-size:13.5px;color:var(--mute);margin-top:6px}
+  .body p{margin:0 0 8px}
+  .res{color:var(--ink);font-weight:600;font-size:13px;background:#f1f4f8;border-left:3px solid var(--plant);
+       padding:7px 10px;border-radius:0 4px 4px 0;margin:0}
+  #foot{padding:12px 20px 16px;border-top:1px solid var(--line);display:flex;gap:8px;align-items:center}
+  button{font:inherit;font-size:13.5px;padding:8px 14px;border-radius:7px;border:1px solid var(--line);
+         background:#fff;color:var(--ink);cursor:pointer}
+  button:hover:not(:disabled){background:#f2f4f7}
+  button:disabled{opacity:.4;cursor:default}
+  button.go{background:var(--ink);border-color:var(--ink);color:#fff}
+  button.go:hover:not(:disabled){background:#000}
+  #count{margin-left:auto;font-size:12.5px;color:var(--mute);font-variant-numeric:tabular-nums}
+  /* ---------- right: ladder + alignment ---------- */
+  #view{flex:1;display:flex;flex-direction:column;min-width:0;overflow:hidden}
+  #ladder{padding:14px 22px 8px;border-bottom:1px solid var(--line);background:#fff;flex:0 0 auto;
+          max-height:56vh;display:flex;flex-direction:column}
+  #rungs{overflow-y:auto;min-height:0}
+  #ladder h2{margin:0 0 2px;font-size:13px;font-weight:600;letter-spacing:.02em;text-transform:uppercase;color:var(--mute)}
+  #ladder .cap{font-size:11.5px;color:var(--faint);margin:0 0 10px}
+  .rung{display:flex;align-items:center;gap:10px;padding:2px 0;cursor:pointer;border-radius:4px;scroll-margin:8px}
+  .rung:hover{background:#f6f8fa}
+  .rung.sel .rname{color:var(--ink);font-weight:600}
+  .rname{flex:0 0 190px;font-size:12.5px;color:var(--mute);text-align:right;
+         white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rtrack{flex:1;position:relative;height:17px;background:#eef1f5;border-radius:3px;min-width:120px}
+  .rband{position:absolute;top:0;bottom:0;background:#dfe3e9}
+  .rbar{position:absolute;top:0;bottom:0;left:0;background:var(--plant);border-radius:3px 2px 2px 3px;
+        transition:width .5s ease,opacity .35s}
+  .rung.sel .rbar{background:var(--plant-d)}
+  .rtick{position:absolute;top:-2px;bottom:-2px;width:2px;background:#6f7682;opacity:0;transition:opacity .4s}
+  .rtick.on{opacity:1}
+  .rpct{flex:0 0 54px;font-size:12.5px;font-variant-numeric:tabular-nums;color:var(--mute);text-align:right}
+  .rung.sel .rpct{color:var(--ink);font-weight:600}
+  .rung.hidden{display:none}
+  #axis{display:flex;align-items:center;gap:10px;margin-top:5px;font-size:11px;color:var(--faint)}
+  #axis{flex:0 0 auto}
+  #axis .rname{flex:0 0 190px}
+  #axis .rtrack{height:auto;background:none;display:flex;justify-content:space-between}
+  #axis .rpct{flex:0 0 54px}
+  /* ---------- alignment ---------- */
+  #alnwrap{flex:1;overflow-y:auto;padding:14px 22px 26px;background:var(--bg)}
+  #alnhead{display:flex;align-items:baseline;gap:12px;margin-bottom:9px;flex-wrap:wrap}
+  #alnhead h2{margin:0;font-size:15px;font-weight:600}
+  #alnhead .meta{font-size:12px;color:var(--mute)}
+  #alnhead .acc{font-size:11.5px;color:var(--faint);font-family:ui-monospace,Menlo,Consolas,monospace}
+  #aln{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;line-height:1.35}
+  .blk{margin:0 0 11px;white-space:pre}
+  .rul{color:var(--faint)}   /* same size as the sequence, or the columns drift */
+  .lbl{display:inline-block;width:46px;color:var(--mute)}
+  .cnt{color:var(--faint);padding-left:8px}
+  .m{color:var(--faint)}
+  .x1{color:var(--plant-d);background:var(--plant-bg);font-weight:700;border-radius:2px}
+  .x2{color:var(--animal-d);background:var(--animal-bg);font-weight:700;border-radius:2px}
+  .g{color:#c4c9d0;background:#f0f1f3}
+  .bar{color:#b9bfc8}
+  .plain .x1,.plain .x2{background:none;color:var(--faint);font-weight:400}
+  @media (max-width:900px){
+    #app{flex-direction:column;height:auto}
+    #panel{width:100%;min-width:0;border-right:none;border-bottom:1px solid var(--line)}
+    ol#steps{overflow:visible}
+    #ladder{max-height:none}
+    .rname{flex-basis:120px}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <aside id="panel">
+    <div id="head">
+      <h1>Counting the differences</h1>
+      <div class="sub">Chapter 1 &middot; The Pea and the Cow</div>
+      <p class="note">Garden pea (<i>Pisum sativum</i>) against cow (<i>Bos taurus</i>), from UniProt.
+      Every pair aligned here with the same method: global alignment, BLOSUM62, gap open &minus;11, extend &minus;1.</p>
+    </div>
+    <ol id="steps"></ol>
+    <div id="foot">
+      <button id="back">Back</button>
+      <button id="next" class="go">Do step 1</button>
+      <span id="count"></span>
+    </div>
+  </aside>
+  <main id="view">
+    <div id="ladder">
+      <h2>Pea vs cow, identity</h2>
+      <p class="cap" id="lcap">One protein so far. Click any rung to see its alignment.</p>
+      <div id="rungs"></div>
+      <div id="axis"><span class="rname"></span><span class="rtrack"><span>0%</span><span>50%</span><span>100%</span></span><span class="rpct"></span></div>
+    </div>
+    <div id="alnwrap">
+      <div id="alnhead"><h2 id="alntitle"></h2><span class="meta" id="alnmeta"></span><span class="acc" id="alnacc"></span></div>
+      <div id="aln"></div>
+    </div>
+  </main>
+</div>
+<script>
+const DATA =
+{"ladder":[{"name":"Histone H4","blurb":"the DNA-packing protein, in every nucleus","pea":"P62788","cow":"P62803","ap":"MSGRGKGGKGLGKGGAKRHRKVLRDNIQGITKPAIRRLARRGGVKRISGLIYEETRGVLKIFLENVIRDAVTYTEHARRKTVTAMDVVYALKRQGRTLYGFGG","ac":"MSGRGKGGKGLGKGGAKRHRKVLRDNIQGITKPAIRRLARRGGVKRISGLIYEETRGVLKVFLENVIRDAVTYTEHAKRKTVTAMDVVYALKRQGRTLYGFGG","ident":101,"cols":103,"pct":98.1,"shuf":25.5,"shufsd":4.6},{"name":"Ubiquitin","blurb":"the tag that marks a protein for destruction (one 76-residue unit)","pea":"P69322","cow":"P0CG53","ap":"MQIFVKTLTGKTITLEVESSDTIDNVKAKIQDKEGIPPDQQRLIFAGKQLEDGRTLADYNIQKESTLHLVLRLRGG","ac":"MQIFVKTLTGKTITLEVEPSDTIENVKAKIQDKEGIPPDQQRLIFAGKQLEDGRTLSDYNIQKESTLHLVLRLRGG","ident":73,"cols":76,"pct":96.1,"shuf":22.5,"shufsd":5.2},{"name":"Actin","blurb":"the cytoskeleton filament","pea":"P30164","cow":"P60712","ap":"MADAEDIQPLVCDNGTGMVKAGFAGDDA-RAVFPSIVGRPRHTGVMVGMGQKDAYVGDEAQSKRGILTLKYPIEHGIVSNWDDMEKIWHHTFYNELRVAPEEHPVLLTEAPLNPKANREKMTQIMFETFNVPAMYVAIQAVLSLYASGRTTGIVLDSGDGVSHTVPIYEGYALPHAILRLDLAGRDLTESLMKILTERGYMFTTSAEREIVRDIKEKLAYVALDYEQELETAKSSSSIEKNYELPDGQVITIGAERFRCPEVLFQPSMIGMEAAGIHETTYNSIMKCDVDIRKDLYGNIVLSGGTTMFPGIADRMSKEITALAPSSMKIKVVAPPERKYSVWIGGSILASLSTFQQMWISKAEYDERGPSIVHRKCF","ac":"MDD--DIAALVVDNGSGMCKAGFAGDDAPRAVFPSIVGRPRHQGVMVGMGQKDSYVGDEAQSKRGILTLKYPIEHGIVTNWDDMEKIWHHTFYNELRVAPEEHPVLLTEAPLNPKANREKMTQIMFETFNTPAMYVAIQAVLSLYASGRTTGIVMDSGDGVTHTVPIYEGYALPHAILRLDLAGRDLTDYLMKILTERGYSFTTTAEREIVRDIKEKLCYVALDFEQEMATAASSSSLEKSYELPDGQVITIGNERFRCPEALFQPSFLGMESCGIHETTFNSIMKCDVDIRKDLYANTVLSGGTTMYPGIADRMQKEITALAPSTMKIKIIAPPERKYSVWIGGSILASLSTFQQMWISKQEYDESGPSIVHRKCF","ident":335,"cols":374,"pct":89.6,"shuf":21.4,"shufsd":2.4},{"name":"Beta-tubulin","blurb":"the microtubule subunit","pea":"P29500","cow":"Q3MHM5","ap":"MRQILHIQGGQCGNQIGAKFWEVVCAEHGIDPTGRYTGDSDLQLERIDVYYNEASGGRFVPRAVLMDLEPGTMDSIRSGPYGQIFRPDNFVFGQSGAGNNWAKGHYTEGAELIDSVLDVVRKEAENCDCLQGFQVCHSLGGGTGSGMGTLLISKIREEYPDRMMLTFSVFPSPKVSDTVVEPYNATLSVHQLVENADEVMVLDNEALYDICFRILKLSNPSFGDLNHLISATMSGVTCCLRFPGQLNSDLRKLAVNLIPFPRLHFFMVGFAPLTSRGSQQYRTLSVPELTQQMWDAKNMMCAADPRHGRYLTASAMFRGKMSTKEVDEQMMNVQNKNSSYFVEWIPNNVKSTVCDIPPTGLKMASTFIGNSTSIQEMFRRVSEQFTAMFRRKAFLHWYTGEGMDEMEFTEAESNMNDLVAEYQQYQDATADEDEYGEEEGDEEEYGQHDI","ac":"MREIVHLQAGQCGNQIGAKFWEVISDEHGIDPTGTYHGDSDLQLERINVYYNEATGGKYVPRAVLVDLEPGTMDSVRSGPFGQIFRPDNFVFGQSGAGNNWAKGHYTEGAELVDSVLDVVRKEAESCDCLQGFQLTHSLGGGTGSGMGTLLISKIREEYPDRIMNTFSVVPSPKVSDTVVEPYNATLSVHQLVENTDETYCIDNEALYDICFRTLKLTTPTYGDLNHLVSATMSGVTTCLRFPGQLNADLRKLAVNMVPFPRLHFFMPGFAPLTSRGSQQYRALTVPELTQQMFDAKNMMAACDPRHGRYLTVAAVFRGRMSMKEVDEQMLNVQNKNSSYFVEWIPNNVKTAVCDIPPRGLKMSATFIGNSTAIQELFKRISEQFTAMFRRKAFLHWYTGEGMDEMEFTEAESNMNDLVSEYQQYQDATAEEEGEFEEEAEEEV-----A","ident":376,"cols":445,"pct":84.5,"shuf":22.3,"shufsd":1.5},{"name":"ATP synthase beta","blurb":"the catalytic subunit of the ATP motor","pea":"O04275","cow":"P00829","ap":"MASRRLVSSLIRSSLRRSSSKPSISASTSRLTSQSRASPCGYLLNRVAHYATSAAAAALPPSPPPAKKEGPG--GGKITDEFTGKGAIGHVCQVIGAVVDVRFEEGLPPILTSLGLLGSHETRFWTLEVAQ-FGRGRVRTIAMDATEGVVRGWRVLNTGSPISVPVGRANPWAYHEVIGEPIDEKGELKTEHFLPIHREGPSFVEQATEQEILVTGIKVVDLLAPYQRGGKIGLFGGAGVGKTVLIMELINNVAKAHGGFSVFAGVGERTREGNDLYREMIESGVIKLGDKQSESKCALVYGQMNGPPGARARVGLTGLTVAEHFRDAEGQDVLLFVDNIFRFTQANSEVSRLLGRIPSAVGYQPTLATDLGGLQERITTPKKGSITPGQAIYVPADDLTDLAPATTFAHLDATTVLSRTISELGIYPVVDPLDSTSRMLSPLILGEAHYETARGVQKVLQNYKNLQGIIAILGMDELSEDDKLTVARARKIQRFLSQPFHVAEVFTGGPGKYVDLKENITSFQGVLDGKYDDLSEQSFYMVGGIEEVIAKAEKIAKESAASSS","ac":"MLG--LVGRVVAAS----------ASGALRGLSPSAPLPQAQLLLR-------AAPAALQPARDYAAQASPSPKAGATT---------GRIVAVIGAVVDVQFDEGLPPILNALEVQG-RETRL-VLEVAQHLGESTVRTIAMDGTEGLVRGQKVLDSGAPIRIPVGPETLGRIMNVIGEPIDERGPIKTKQFAAIHAEAPEFVEMSVEQEILVTGIKVVDLLAPYAKGGKIGLFGGAGVGKTVLIMELINNVAKAHGGYSVFAGVGERTREGNDLYHEMIESGVINL--KDATSKVALVYGQMNEPPGARARVALTGLTVAEYFRDQEGQDVLLFIDNIFRFTQAGSEVSALLGRIPSAVGYQPTLATDMGTMQERITTTKKGSITSVQAIYVPADDLTDPAPATTFAHLDATTVLSRAIAELGIYPAVDPLDSTSRIMDPNIVGSEHYDVARGVQKILQDYKSLQDIIAILGMDELSEEDKLTVSRARKIQRFLSQPFQVAEVFTGHLGKLVPLKETIKGFQQILAGEYDHLPEQAFYMVGPIEEAVAKADKLAEE----HS","ident":376,"cols":525,"pct":71.6,"shuf":23.4,"shufsd":1.6},{"name":"GAPDH","blurb":"step six of glycolysis","pea":"P34922","cow":"P10096","ap":"MGAKIKIGINGFGRIGRLVARVALKRDDVELVAVNDPFITTDYMTYMFKYDSVHGQWKNDELTVKDSN-TLLFGQKPVTVFAHRNPEEIPWASTGADIIVESTGVFTDKDKAAAHLKGGAKKVIISAPSKDAPMFVVGVNENEYKPEFDIISNASCTTNCLAPLAKVINDRFGIVEGLMTTVHSITATQKTVDGPSSKDWRGGRAASFNIIPSSTGAAKAVGKVLPALNGKLTGMSFRVPTVDVSVVDLTVRLEKAATYDEIKAAIKEESEGKLKGILGYTEDDVVSTDFIGDTRSSIFDAKAGIALNDKFVKLVSWYDNELGYSTRVVDLIVHIAKQL","ac":"M---VKVGVNGFGRIGRLVTRAAFNSGKVDIVAINDPFIDLHYMVYMFQYDSTHGKFNG---TVKAENGKLVINGKAITIFQERDPANIKWGDAGAEYVVESTGVFTTMEKAGAHLKGGAKRVIISAPSADAPMFVMGVNHEKYNNTLKIVSNASCTTNCLAPLAKVIHDHFGIVEGLMTTVHAITATQKTVDGPSGKLWRDGRGAAQNIIPASTGAAKAVGKVIPELNGKLTGMAFRVPTPNVSVVDLTCRLEKPAKYDEIKKVVKQASEGPLKGILGYTEDQVVSCDFNSDTHSSTFDAGAGIALNDHFVKLISWYDNEFGYSNRVVDLMVHMASKE","ident":231,"cols":332,"pct":69.6,"shuf":22.6,"shufsd":1.5},{"name":"Cytochrome c","blurb":"the electron carrier of the respiratory chain","pea":"A0A9D4YNW1","cow":"P62894","ap":"MASFEQAPPGDSKAGDKIFRTKCAQCHTVEKGAGHKQGPNLNGLFGRQSGTTPGYSYSAANKAMAVNWEEKTLYDYLLNPKKYIPGTKMVFPGLKKPQERADLIAYLKEAT-A","ac":"M--------GDVEKGKKIFVQKCAQCHTVEKGGKHKTGPNLHGLFGRKTGQAPGFSYTDANKNKGITWGEETLMEYLENPKKYIPGTKMIFAGIKKKGEREDLIAYLKKATNE","ident":69,"cols":104,"pct":66.3,"shuf":23.3,"shufsd":5.3},{"name":"Cu/Zn superoxide dismutase","blurb":"disposes of the superoxide radical","pea":"Q02610","cow":"P00442","ap":"M-VKAVAVLSNSNEVSGTINFSQEGNGPTTVTGTLAGLKPGLHGFHIHALGDTTNGCISTGPHFNPNGKEHGAPEDETRHAGDLGNINVGDDGTVSFTITDNHIPLTGTNSIIGRAVVVHADPDDLGKGGHELSKTTGNAGGRVACGIIGLQG","ac":"MATKAVCVLKGDGPVQGTIHFEAKGD-TVVVTGSITGLTEGDHGFHVHQFGDNTQGCTSAGPHFNPLSKKHGGPKDEERHVGDLGNVTADKNGVAIVDIVDPLISLSGEYSIIGRTMVVHEKPDDLGRGGNEESTKTGNAGSRLACGVIGIAK","ident":82,"cols":151,"pct":54.3,"shuf":26.1,"shufsd":3.5},{"name":"Sterol cyclase","blurb":"cycloartenol synthase vs lanosterol synthase","pea":"O23909","cow":"P84466","ap":"M------------WKLKVAEGGTPWLRTLNNHVGRQVWEFDPHSGSPQDLDDIETARRNFHDNRFTHKHSDDLLMRLQFAKENPMNEVLPKVKVKDVEDVTEEAVATTLRRGLNFYSTIQSHDGHWPGDYGGPMFLMPGLVITLSVTGALNAVLTDEHRKEMRRYLYNHQNKDGGWGLHIEGPSTMFGSVLCYVTLRLLGEGPNDGEGDMERGRDWILEHGGATYITSWGKMWLSVLGVFEWSGNNPMPPEIWLLPYALPVHPGRMWCHCRMVYLPMSYLYGKRFVGPITPTVLSLRKELFTVPYHDIDWNQARNLCAKEDLYYPHPLVQDILWATLHKFVEPVFMNWPGKKLREKAIKTAIEHIHYEDENTRYICIGPVNKVLNMLCCW-VEDPNSEAFKLHLPRIYDYLWVAEDGMKMQGYNGSQLWDTAFAAQAIISTNL--IDEFGPTLKKAHAFIKNSQVSEDCPGDLSKWYRHISKGAWPFSTADHGWPISDCTAEGLKAVLLLSKIAPEIVGEPLDSKRLYDAVNVILSLQNENGGLATYELTRSYTWLEIINPAETFGDIVIDCPYVECTSAAIQALATFGKLYPGHRREEIQCCIEKAVAFIEKIQASDGSWYGSWGVCFTYGTWFGIKGLIAAGKNFSN---CLSIRKACEFLLSKQLPSGGWAESYLSCQNKVYSNLEGNRSHVVNTGWAMLALIEAEQAKRDPTPLHRAAVCLINSQLENGDFPQEEIMGVFNKNCMITYAAYRCIFPIWALGEYRR------VLQAC","ac":"MTEGTCLRRRGGPYKTEPATDLSRW--RLSNQVGRQTWTYSQEEDPVREQSGLEAHLLGLDTKSFF--------------------KDLPKA----------HTACRGALNGVTFYAALQTEDGHWAGDYGGPLFLLPGLLITCHVA---NIPLPAGYREEIIRYLRSVQLPDGGWGLHIEDKSTVFGTALNYVSLRILGVGPDD--PDLVRARNLLHKKGGAVFIPSWGKFWLAVLNVYSWEGLNTLFPEMWLFPDWMPAHPSTIWCHCRQVYLPMAYCYSTRLSAEEGPLVQSLRQELYLEDYSCIDWAAHRNSVAPDDLYTPHSWLLHVVYAILN-----LYERHHSTSLRQWATQKLYEHIAADDRFTKCISIGPISKTINMLVRWHVDGPASAVFQEHVSRIPDYLWLGLDGMKMQGTNGSQIWDTAFAIQALLEARAQHRPEFWSCLRKAHEYLRISQVPDNFP-DYQKYYRHMSKGGFSFSTLDCGWIVADCTAEALKSILLLQEKCP-FVSNHVPRERLFDTVAVLLSLRNPDGGFATYETKRGGHLLELLNPSEVFGDIMIDYTYVECTSAVMQALKTFHKQFPDHRAGEIRETLEQGLQFCRQKQRPDGSWEGSWGVCFTYGAWFGLEAFACMGHTYHNGVACAEISRACDFLLSRQMADGGWGEDFESCKQRRY--VQSAQSQIHNTCWALMGLMAVRHP--DVAALERGVSYLLEKQLPNGDWPQENISGVFNKSCAISYTSYRNVFPIWTLGRFSRLHPDPALAGHP","ident":332,"cols":708,"pct":46.9,"shuf":22.2,"shufsd":1.6},{"name":"Catalase","blurb":"breaks down hydrogen peroxide","pea":"P25890","cow":"P00432","ap":"M--------DPYKH-RPSSAFNSP-FWTTNSGAPVWNNNSSLTVGSRGPILLEDYHLVEKLAQFDRERIPERVVHARGASAKGFFEVTHDISHLTCADFLRAPGVQTPVIVRFSTVIHERGSPETLRDPRGFAVKFYTREGNYDLVGNNFPVFFVHDGMNFPDMVHALKPNPQTHIQENWRILDFFYNFPESLHMFSFLFDDVGVPQDYRHMDGFGVNTYTLINKAGKSVYVKFHWKPTCGVKCLLEEEAIQVGGSNHSHATKDLYDSIAAGNYPEWKLYIQTIDPAHEDRFEFDPLDVTKTWPEDIIPLQPVGRMVLNKNIDNFFAENEQLAFCPAIMLPGIYYSDDKMLQTRVFSYADSQRHRLGPNYLQLPVNAPKWSHHNNH-HEGFMNAI-HRDEEVNYFPSRHDTVRHAERVPIPTTHLSARREKCNIPKQNHFKQAGERYRTWAPDRQERFL----------------RRWVEALSDTDPRITHEIRSIWVSYWSQADRSLGQ---KLASHLNMR--PSI","ac":"MADNRDPASDQMKHWKEQRAAQKPDVLTTGGGNPVGDKLNSLTVGPRGPLLVQDVVFTDEMAHFDRERIPERVVHAKGAGAFGYFEVTHDITRYSKAKVFEHIGKRTPIAVRFSTVAGESGSADTVRDPRGFAVKFYTEDGNWDLVGNNTPIFFIRDALLFPSFIHSQKRNPQTHLKDPDMVWDFWSLRPESLHQVSFLFSDRGIPDGHRHMNGYGSHTFKLVNANGEAVYCKFHYKTDQGIKNLSVEDAARLAHEDPDYGLRDLFNAIATGNYPSWTLYIQVMTFSEAEIFPFNPFDLTKVWPHGDYPLIPVGKLVLNRNPVNYFAEVEQLAFDPSNMPPGIEPSPDKMLQGRLFAYPDTHRHRLGPNYLQIPVNCPYRARVANYQRDGPMCMMDNQGGAPNYYPNSFSAPEHQPSALEHRTHFSGDVQRFNSANDDNVTQVRTFYLKVLNEEQRKRLCENIAGHLKDAQLFIQKKAVKNFSDVHPEYGSRIQALLDKYNEEKPKNAVHTYVQHGSHLSAREKANL","ident":220,"cols":494,"pct":44.5,"shuf":22.2,"shufsd":1.9},{"name":"Leghemoglobin vs myoglobin","blurb":"both carry oxygen on a heme iron","pea":"P02233","cow":"P02192","ap":"MGFTDKQEALV-NSSSEFKQNLPGYS----ILFYT---IVLEKAPAAKGLFSFLKDTAGVEDSPKLQAHAEQVFGLVRDSAAQLRTKGEVVLGNATLGAIHVQK-GVTNPHFVVVKEALLQTIKKASGNNWSEE----LNTAWEVAYDGLATAIKKAMKTA","ac":"MGLSDGEWQLVLNAWGKVEADVAGHGQEVLIRLFTGHPETLEKFDK----FKHLKTEAEMKASEDLKKHGNTVLTAL---GGILKKKGHHEAEVKHLAESHANKHKIPVKYLEFISDAIIHVLHAKHPSDFGADAQAAMSKALELFRNDMAAQYKVLGFHG","ident":31,"cols":141,"pct":22.0,"shuf":23.5,"shufsd":3.0}],"h4":{"diffs":[{"pos_mature":60,"pea":"I","cow":"V"},{"pos_mature":77,"pea":"R","cow":"K"}],"pea_hits_e20":36,"pea_fulllength":7,"pea_identities":[98.1,98.0,97.1,96.1]},"noise":{"mean":23.2,"lo":12.1,"hi":34.7}};
+/* ------------------------------------------------------------- steps */
+const STEPS = [
+ {t:"Start with the most conserved protein you know",
+  b:`<p>Histone H4 spools DNA into nucleosomes in every nucleus on Earth. Nearly any change to it
+     spoils the wrapping, so nearly no change survives. Line the pea's copy up against the cow's.</p>`,
+  r:"103 residues in the pea, 103 in the cow, and no gaps needed to line them up.",
+  s:{rows:1, hl:0, ticks:0, sel:0, cap:"One protein so far. Differences not yet marked."}},
+
+ {t:"Count the mismatches",
+  b:`<p>Walk the two rows together and mark every column where the letters differ. This is the whole
+     method &mdash; no software required, just patience and a ruler.</p>`,
+  r:"Two. 101 of 103 positions identical: 98.1%.",
+  s:{rows:1, hl:1, ticks:0, sel:0, cap:"Differences marked in blue (pea) and orange (cow)."}},
+
+ {t:"Check your count against 1969",
+  b:`<p>DeLange, Fambrough, Smith and Bonner sequenced calf and pea histone H4 by hand, residue by
+     residue, before DNA sequencing existed. They found two differences. So did you, from sequences
+     deposited decades later.</p>
+     <p>Numbering here counts the initiator methionine, so the classic positions 60 and 77 of the
+     mature protein sit at columns 61 and 78.</p>`,
+  r:"Position 60: cow Val, pea Ile. Position 77: cow Lys, pea Arg. Both swaps keep the chemistry.",
+  s:{rows:1, hl:1, ticks:0, sel:0, cap:"Differences marked in blue (pea) and orange (cow)."}},
+
+ {t:"Now search the genome instead of the paper",
+  b:`<p>The 1969 result came from one purified protein. A student today searches a whole sequenced
+     genome instead, and the pea turns out to carry many histone H4 genes.</p>
+     <p>Searching the cow's H4 against all 51,620 pea proteins is a better lesson than the tidy
+     answer, because it is what really happens.</p>`,
+  r:"36 pea proteins match; seven are full-length H4, at 98.1, 98.0, 97.1 and 96.1%. The textbook answer is the best match, not the only one.",
+  s:{rows:1, hl:1, ticks:0, sel:0, cap:"Differences marked in blue (pea) and orange (cow)."}},
+
+ {t:"Do the same for ten more proteins",
+  b:`<p>Same two organisms, same alignment settings, one pair at a time &mdash; from the nucleus out to
+     the root nodule. Nothing here is a special case; every rung was computed the same way.</p>
+     <p>Click any rung to read its alignment. Gaps appear once the two proteins are different
+     lengths.</p>`,
+  r:"98% down to 22%. The same two organisms give a 76-point spread depending only on which protein you pick.",
+  s:{rows:99, hl:1, ticks:0, sel:2, cap:"Eleven proteins, one method. Click a rung to read its alignment."}},
+
+ {t:"Find the floor",
+  b:`<p>How low can two real proteins score? Shuffle each sequence &mdash; same length, same amino acid
+     composition, every trace of ancestry destroyed &mdash; and align the shuffles with the same settings.
+     Whatever that scores is what <i>no relationship</i> looks like.</p>`,
+  r:"Every pair lands between 21% and 26% shuffled. The dark tick on each rung is that pair's own shuffled score.",
+  s:{rows:99, hl:1, ticks:1, sel:2, cap:"Grey band: where the shuffled sequences scored. Tick: each pair's own shuffled score."}},
+
+ {t:"Look at the bottom rung",
+  b:`<p>Leghemoglobin is the pea's oxygen carrier, myoglobin the cow's. Same job, same heme, same
+     iron. Their bar does not reach past their own shuffled tick.</p>
+     <p>By sequence alone there is nothing here to find. Chapter 2 picks it up from there.</p>`,
+  r:"22.0% identical against a shuffled score of 23.5%. The signal is gone.",
+  s:{rows:99, hl:1, ticks:1, sel:10, cap:"Grey band: where the shuffled sequences scored. Tick: each pair's own shuffled score."}}
+];
+
+/* ------------------------------------------------------------ ladder */
+const L = DATA.ladder;
+const SHUF = L.map(r => r.shuf), BAND = [Math.min(...SHUF), Math.max(...SHUF)];
+const rungBox = document.getElementById("rungs");
+let sel = 0, shown = 1, ticks = 0, step = -1;
+
+L.forEach((r, i) => {
+  const d = document.createElement("div");
+  d.className = "rung"; d.dataset.i = i;
+  d.innerHTML =
+    '<span class="rname">' + r.name + '</span>' +
+    '<span class="rtrack">' +
+      '<span class="rband" style="left:' + BAND[0] + '%;width:' + (BAND[1]-BAND[0]) + '%"></span>' +
+      '<span class="rbar" style="width:0"></span>' +
+      '<span class="rtick" style="left:' + r.shuf + '%"></span>' +
+    '</span>' +
+    '<span class="rpct">' + r.pct.toFixed(1) + '%</span>';
+  d.onclick = () => { if (i < shown) { sel = i; paint(); } };
+  rungBox.appendChild(d);
+});
+
+function paint(){
+  [...rungBox.children].forEach((d, i) => {
+    const r = L[i];
+    d.classList.toggle("hidden", i >= shown);
+    d.classList.toggle("sel", i === sel);
+    d.querySelector(".rbar").style.width = (i < shown ? r.pct : 0) + "%";
+    d.querySelector(".rtick").classList.toggle("on", !!ticks);
+    d.querySelector(".rband").style.opacity = ticks ? 1 : 0;
+  });
+  const cur = rungBox.children[sel];
+  if (cur && cur.scrollIntoView) cur.scrollIntoView({block:"nearest"});
+  drawAln();
+}
+
+/* --------------------------------------------------------- alignment */
+const WRAP = 60;
+function ruler(i0, i1){
+  const s = new Array(i1 - i0).fill(" ");
+  for (let c = i0 + 1; c <= i1; c++) if (c % 10 === 0){
+    const t = String(c);
+    for (let k = 0; k < t.length; k++){ const p = c - i0 - t.length + k; if (p >= 0) s[p] = t[k]; }
+  }
+  return s.join("");
+}
+function runs(ap, ac, i0, i1, second){
+  let out = "", run = "", cls = null;
+  for (let i = i0; i < i1; i++){
+    const a = ap[i], b = ac[i];
+    const c = (a === "-" || b === "-") ? "g" : (a === b) ? "m" : (second ? "x2" : "x1");
+    if (c !== cls){ if (run) out += '<span class="' + cls + '">' + run + '</span>'; run = ""; cls = c; }
+    run += second ? b : a;
+  }
+  if (run) out += '<span class="' + cls + '">' + run + '</span>';
+  return out;
+}
+function drawAln(){
+  const r = L[sel], ap = r.ap, ac = r.ac, n = ap.length;
+  document.getElementById("alntitle").textContent = r.name;
+  document.getElementById("alnmeta").textContent =
+    r.pct.toFixed(1) + "% identical \u2014 " + r.ident + " of " + r.cols +
+    " aligned positions \u2014 shuffled control " + r.shuf.toFixed(1) + "%";
+  document.getElementById("alnacc").textContent = "pea " + r.pea + "  \u00b7  cow " + r.cow;
+  let html = "", cp = 0, cc = 0;
+  for (let i0 = 0; i0 < n; i0 += WRAP){
+    const i1 = Math.min(i0 + WRAP, n);
+    let bar = "";
+    for (let i = i0; i < i1; i++){
+      const a = ap[i], b = ac[i];
+      bar += (a === "-" || b === "-") ? " " : (a === b) ? "|" : " ";
+    }
+    for (let i = i0; i < i1; i++){ if (ap[i] !== "-") cp++; if (ac[i] !== "-") cc++; }
+    html += '<div class="blk">' +
+      '<span class="lbl"></span><span class="rul">' + ruler(i0, i1) + '</span>\n' +
+      '<span class="lbl">pea</span>' + runs(ap, ac, i0, i1, 0) + '<span class="cnt">' + cp + '</span>\n' +
+      '<span class="lbl"></span><span class="bar">' + bar + '</span>\n' +
+      '<span class="lbl">cow</span>' + runs(ap, ac, i0, i1, 1) + '<span class="cnt">' + cc + '</span>' +
+      '</div>';
+  }
+  document.getElementById("aln").innerHTML = html;
+}
+
+/* ----------------------------------------------------------------- UI */
+const olEl = document.getElementById("steps");
+STEPS.forEach((s, i) => {
+  const li = document.createElement("li");
+  li.className = "step"; li.dataset.i = i;
+  li.innerHTML = '<div class="num"><span>' + (i+1) + '</span></div><div class="txt"><h3>' +
+    s.t + '</h3><div class="body">' + s.b + '<p class="res">' + s.r + '</p></div></div>';
+  li.onclick = () => { if (i <= step) go(i); };
+  olEl.appendChild(li);
+});
+const btnNext = document.getElementById("next"), btnBack = document.getElementById("back"),
+      counter = document.getElementById("count"), alnEl = document.getElementById("aln");
+
+function go(i){
+  step = i;
+  const s = STEPS[i].s;
+  shown = Math.min(s.rows, L.length); ticks = s.ticks; sel = s.sel;
+  alnEl.parentElement.classList.toggle("plain", !s.hl);
+  document.getElementById("lcap").textContent = s.cap;
+  paint();
+  [...olEl.children].forEach((li, j) => {
+    li.className = "step" + (j < i ? " done" : j === i ? " current" : "");
+  });
+  const cur = olEl.children[i];
+  if (cur.scrollIntoView) cur.scrollIntoView({block:"nearest", behavior:"smooth"});
+  btnBack.disabled = i === 0;
+  btnNext.disabled = i === STEPS.length - 1;
+  btnNext.textContent = i === STEPS.length - 1 ? "Done" : "Do step " + (i+2);
+  counter.textContent = "step " + (i+1) + " of " + STEPS.length;
+}
+btnNext.onclick = () => { if (step < STEPS.length - 1) go(step + 1); };
+btnBack.onclick = () => { if (step > 0) go(step - 1); };
+addEventListener("keydown", e => {
+  if (e.target.tagName === "BUTTON") return;
+  if (e.key === "ArrowRight" || e.key === " ") { e.preventDefault(); btnNext.click(); }
+  if (e.key === "ArrowLeft") btnBack.click();
+});
+go(0);
+</script>
+</body>
+</html>
